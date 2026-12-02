@@ -54,6 +54,10 @@ class Recognizer(
     private val last = HashMap<Int, Pt>()
     /** Ya se disparó "mantener apretado": el resto de la sesión no cuenta. */
     private var consumed = false
+    private var session = 0
+    private var earlyFired = false
+    /** Dónde arrancó el gesto (centro de los dedos al apoyarlos), ya pasado a la pantalla. */
+    private var startScreen = Pt(0.5f, 0.5f)
 
     val isActive: Boolean @Synchronized get() = active
 
@@ -62,6 +66,7 @@ class Recognizer(
         if (!active) {
             if (raw.isEmpty()) return
             active = true; t0 = t; maxF = 0; consumed = false
+            session++; earlyFired = false
             first.clear(); last.clear()
         }
         val aspect = p.aspect
@@ -75,6 +80,7 @@ class Recognizer(
         count = contacts.size
         if (count > maxF) {
             maxF = count; maxAt = t; snap = contacts
+            startScreen = toScreenPoint(centroid(snap.keys.map { first.getValue(it) }), aspect)
             if (maxF >= p.minFingers) scheduleTick(p.longPressMs + 20)
         }
         if (count == 0) {
@@ -83,6 +89,40 @@ class Recognizer(
             return
         }
         checkLongPress(t)
+        if (!consumed) checkEarlySwipe(t, contacts)
+    }
+
+    private fun toScreenPoint(c: Pt, aspect: Float): Pt {
+        val nx = c.x
+        val ny = c.y / aspect
+        return when (rotation() and 3) {
+            1 -> Pt(ny, 1 - nx)
+            2 -> Pt(1 - nx, 1 - ny)
+            3 -> Pt(1 - ny, nx)
+            else -> Pt(nx, ny)
+        }
+    }
+
+    private fun make(kind: Kind, cardinal: Kind? = null, early: Boolean = false) =
+        Gesture(fingers(), kind, cardinal, early, session, startScreen.x, startScreen.y)
+
+    /** Deslizamiento detectado antes de soltar (una sola vez por sesión). */
+    private fun checkEarlySwipe(t: Long, now: Map<Int, Pt>) {
+        if (earlyFired || maxF < p.minFingers || count != maxF || t - t0 > MAX_GESTURE_MS) return
+        val ids = snap.keys.filter { now.containsKey(it) }
+        if (ids.size != snap.size) return
+        val s = ids.map { snap.getValue(it) }
+        val e = ids.map { now.getValue(it) }
+        val cs = centroid(s); val ce = centroid(e)
+        val dx = ce.x - cs.x; val dy = ce.y - cs.y
+        if (hypot(dx, dy) < SWIPE_MIN * p.sizeMul) return
+        val spreadS = spread(s, cs)
+        if (spreadS > 0.02f) {
+            val ratio = spread(e, ce) / spreadS
+            if (ratio < 0.75f || ratio > 1.33f) return
+        }
+        earlyFired = true
+        emit(swipe(dx, dy, early = true))
     }
 
     @Synchronized
@@ -106,14 +146,13 @@ class Recognizer(
         if (t - maxAt < p.longPressMs) return
         if (maxMove() > HOLD_MAX_MOVE) return
         consumed = true
-        emit(Gesture(fingers(), Kind.LONG_PRESS))
+        emit(make(Kind.LONG_PRESS))
     }
 
     private fun evaluate(t: Long): Gesture? {
         if (maxF < p.minFingers) return null
-        val f = fingers()
         val dur = t - t0
-        if (dur <= TAP_MAX_MS && maxMove() <= TAP_MAX_MOVE) return Gesture(f, Kind.TAP)
+        if (dur <= TAP_MAX_MS && maxMove() <= TAP_MAX_MOVE) return make(Kind.TAP)
         if (dur > MAX_GESTURE_MS) return null
 
         val ids = snap.keys.filter { last.containsKey(it) }
@@ -132,18 +171,18 @@ class Recognizer(
         if (ids.size >= 2 && spreadS > 0.03f) {
             val rot = meanRotationDeg(s, cs, e, ce)
             if (abs(rot) >= ROTATE_MIN_DEG && ratio in 0.7f..1.45f && dist < spreadS * 1.5f) {
-                return Gesture(f, if (rot > 0) Kind.ROTATE_CW else Kind.ROTATE_CCW)
+                return make(if (rot > 0) Kind.ROTATE_CW else Kind.ROTATE_CCW)
             }
         }
         if ((ratio <= PINCH_IN || ratio >= PINCH_OUT) && abs(spreadE - spreadS) >= dist * 0.6f) {
-            return Gesture(f, if (ratio < 1f) Kind.PINCH_IN else Kind.PINCH_OUT)
+            return make(if (ratio < 1f) Kind.PINCH_IN else Kind.PINCH_OUT)
         }
-        if (dist >= SWIPE_MIN * p.sizeMul) return swipe(f, dx, dy)
+        if (dist >= SWIPE_MIN * p.sizeMul) return swipe(dx, dy)
         return null
     }
 
     /** Pasa el desplazamiento (en la orientación natural del panel) a la pantalla tal como se ve, y lo clasifica. */
-    private fun swipe(f: Int, dx: Float, dy: Float): Gesture {
+    private fun swipe(dx: Float, dy: Float, early: Boolean = false): Gesture {
         val (sx, sy) = toScreen(rotation(), dx, dy)
         var a = Math.toDegrees(atan2(-sy.toDouble(), sx.toDouble())).toFloat()
         if (a < 0) a += 360f
@@ -155,14 +194,14 @@ class Recognizer(
         }
         val m = a % 90f
         val off = if (m > 45f) m - 90f else m
-        if (abs(off) <= CARDINAL_HALF_ANGLE) return Gesture(f, cardinal)
+        if (abs(off) <= CARDINAL_HALF_ANGLE) return make(cardinal, early = early)
         val diagonal = when ((a / 90f).toInt() % 4) {
             0 -> Kind.UP_RIGHT
             1 -> Kind.UP_LEFT
             2 -> Kind.DOWN_LEFT
             else -> Kind.DOWN_RIGHT
         }
-        return Gesture(f, diagonal, cardinal)
+        return make(diagonal, cardinal, early)
     }
 }
 

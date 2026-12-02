@@ -132,8 +132,7 @@ fun SettingsScreen() {
             ) { v -> Repo.updateSettings(backup = false) { it.copy(swipeSize = (v * 10).roundToInt() / 10f) } }
             Hint("Más alto = hay que deslizar más para que cuente (menos gestos por accidente).")
             SettingSwitch("Diagonales sin acción → dirección recta", "Si deslizás en diagonal y no le asignaste nada, hace lo de la dirección más cercana", s.diagonalFallback) { v -> set { it.copy(diagonalFallback = v) } }
-            SettingSwitch("Pausar con el teclado abierto", null, s.pauseOnKeyboard) { v -> set { it.copy(pauseOnKeyboard = v) } }
-            SettingSwitch("Activos en la pantalla bloqueada", null, s.activeOnLockScreen) { v -> set { it.copy(activeOnLockScreen = v) } }
+            Hint("Dónde funciona cada gesto (inicio, apps, notificaciones, bloqueo, con teclado) se elige en el propio gesto, en la pestaña Avanzado.")
         }
 
         // ---------------- Aviso ----------------

@@ -65,46 +65,108 @@ data class AppSettings(
     }
 }
 
-/** Un gesto creado por el usuario: cuántos dedos, qué movimiento y qué acción. */
+/** Dónde funciona un gesto. */
+enum class Place(val label: String) {
+    HOME("Pantalla de inicio"),
+    APPS("Aplicaciones"),
+    NOTIFICATIONS("Panel de notificaciones"),
+    LOCK("Pantalla bloqueada"),
+}
+
+/** Zona de la pantalla donde tiene que arrancar el gesto. */
+enum class Area(val label: String) {
+    ANYWHERE("En cualquier lugar"),
+    LEFT_EDGE("Borde izquierdo"),
+    RIGHT_EDGE("Borde derecho"),
+    TOP_EDGE("Borde superior"),
+    BOTTOM_EDGE("Borde inferior"),
+    TOP_HALF("Mitad de arriba"),
+    BOTTOM_HALF("Mitad de abajo"),
+    LEFT_HALF("Mitad izquierda"),
+    RIGHT_HALF("Mitad derecha");
+
+    val isEdge get() = this == LEFT_EDGE || this == RIGHT_EDGE || this == TOP_EDGE || this == BOTTOM_EDGE
+
+    /** [x], [y]: punto de inicio en la pantalla (0..1). */
+    fun contains(x: Float, y: Float): Boolean = when (this) {
+        ANYWHERE -> true
+        LEFT_EDGE -> x <= 0.07f
+        RIGHT_EDGE -> x >= 0.93f
+        TOP_EDGE -> y <= 0.05f
+        BOTTOM_EDGE -> y >= 0.95f
+        TOP_HALF -> y < 0.5f
+        BOTTOM_HALF -> y >= 0.5f
+        LEFT_HALF -> x < 0.5f
+        RIGHT_HALF -> x >= 0.5f
+    }
+
+    companion object {
+        fun of(name: String) = entries.firstOrNull { it.name == name } ?: ANYWHERE
+    }
+}
+
+private fun newId() = java.util.UUID.randomUUID().toString().take(12)
+
+/** Un gesto creado por el usuario, con todas sus opciones (como en "Editar gesto" de GMD). */
 @Serializable
 data class GestureDef(
-    val fingers: Int,
-    /** Nombre de [Kind]. */
-    val kind: String,
-    val action: ActionSpec,
+    val id: String = newId(),
     val enabled: Boolean = true,
+    val fingers: Int = 3,
+    /** Nombre de [Kind]; vacío = todavía no se eligió el movimiento. */
+    val kind: String = "",
+    val action: ActionSpec = ActionSpec(),
+    /** Acción distinta según la app abierta (paquete → acción). Tipo NONE = el gesto no hace nada en esa app. */
+    val perApp: Map<String, ActionSpec> = emptyMap(),
+    /** Nombres de [Place]. */
+    val worksIn: Set<String> = setOf(Place.HOME.name, Place.APPS.name, Place.NOTIFICATIONS.name),
+    /** Nombre de [Area]. */
+    val area: String = Area.ANYWHERE.name,
+    /** Funciona también con el teclado abierto. */
+    val withKeyboard: Boolean = false,
+    /** Ejecutar apenas se reconoce, sin esperar a que se levanten los dedos. */
+    val immediate: Boolean = false,
+    /** Funciona aunque los gestos estén en pausa. */
+    val ignorePause: Boolean = false,
+    /** Vibrar y mostrar el cartel al ejecutarlo. */
+    val feedback: Boolean = true,
 ) {
-    val key: String get() = "$fingers:$kind"
     val kindOrNull: Kind? get() = runCatching { Kind.valueOf(kind) }.getOrNull()
+    val areaEnum: Area get() = Area.of(area)
+    fun places(): List<Place> = Place.entries.filter { it.name in worksIn }
+
+    /** "3: Arriba" (como en la lista de GMD). */
+    fun shortLabel(): String {
+        val k = kindOrNull?.label ?: "sin movimiento"
+        val a = areaEnum.takeIf { it != Area.ANYWHERE }?.let { " · ${it.label.lowercase()}" } ?: ""
+        return "$fingers: $k$a"
+    }
 }
 
 @Serializable
 data class Config(
-    val version: Int = 2,
+    val version: Int = 3,
     val settings: AppSettings = AppSettings(),
     /** Los gestos del usuario, en el orden en que los creó. */
     val items: List<GestureDef> = Defaults.items,
     /** Formato viejo (beta 1): "dedos:TIPO" → acción. Se migra a [items] al cargar. */
     val gestures: Map<String, ActionSpec> = emptyMap(),
 ) {
-    /** Gestos activos, por clave "dedos:TIPO". */
-    fun activeMap(): Map<String, ActionSpec> = items.filter { it.enabled }.associate { it.key to it.action }
-
     fun migrated(): Config =
         if (version < 2 && gestures.isNotEmpty()) copy(
-            version = 2,
+            version = 3,
             items = gestures.mapNotNull { (k, a) ->
                 val f = k.substringBefore(':').toIntOrNull() ?: return@mapNotNull null
-                GestureDef(f, k.substringAfter(':'), a)
+                GestureDef(fingers = f, kind = k.substringAfter(':'), action = a)
             },
             gestures = emptyMap(),
-        ) else copy(version = 2, gestures = emptyMap())
+        ) else copy(version = 3, gestures = emptyMap())
 }
 
 object Defaults {
     private fun a(t: ActionType) = ActionSpec(t.name)
 
-    private fun g(f: Int, k: Kind, t: ActionType) = GestureDef(f, k.name, a(t))
+    private fun g(f: Int, k: Kind, t: ActionType) = GestureDef(fingers = f, kind = k.name, action = a(t))
 
     val items: List<GestureDef> = listOf(
         g(3, Kind.UP, ActionType.RECENTS),
@@ -113,6 +175,6 @@ object Defaults {
         g(3, Kind.PINCH_IN, ActionType.HOME),
         g(4, Kind.DOWN, ActionType.QUICK_SETTINGS),
         g(4, Kind.TAP, ActionType.FLASHLIGHT),
-        g(4, Kind.LONG_PRESS, ActionType.PAUSE_GESTURES),
+        g(4, Kind.LONG_PRESS, ActionType.PAUSE_GESTURES).copy(ignorePause = true),
     )
 }

@@ -19,7 +19,10 @@ import android.widget.Toast
 import app.gestuberns.core.ActionSpec
 import app.gestuberns.core.ActionType
 import app.gestuberns.core.AppSettings
+import app.gestuberns.core.Area
 import app.gestuberns.core.Config
+import app.gestuberns.core.GestureDef
+import app.gestuberns.core.Place
 import app.gestuberns.core.Repo
 import app.gestuberns.core.describe
 import app.gestuberns.engine.Gesture
@@ -57,8 +60,10 @@ class GestuService : AccessibilityService() {
     private var launchers: Set<String> = emptySet()
     private val launchable = HashMap<String, Boolean>()
 
-    /** Gestos activos por clave "dedos:TIPO". */
-    @Volatile private var active: Map<String, ActionSpec> = emptyMap()
+    /** Los gestos del usuario (se actualiza solo cuando cambia la configuración). */
+    @Volatile private var defs: List<GestureDef> = emptyList()
+    /** Sesión que ya se ejecutó "inmediatamente" (para no repetirla al soltar). */
+    private var handledSession = -1
 
     private var lastDevice = ""
     private var lastMode = ""
@@ -83,7 +88,7 @@ class GestuService : AccessibilityService() {
     private fun apply(c: Config) {
         val s = c.settings
         // Los gestos con pocos dedos solo se escuchan si tienen algo asignado (así no molestan al zoom o al scroll).
-        active = c.activeMap()
+        defs = c.items
         params.minFingers = c.items.filter { it.enabled }.minOfOrNull { it.fingers }
             ?.coerceIn(Gesture.MIN_FINGERS, Gesture.MAX_FINGERS) ?: 3
         params.sizeMul = s.swipeSize
@@ -107,51 +112,78 @@ class GestuService : AccessibilityService() {
 
     // ---------------- Gestos ----------------
 
-    private fun lookup(g: Gesture, s: AppSettings): ActionSpec? {
-        val map = active
-        map[g.key]?.let { return it }
-        if (g.kind.isDiagonal && s.diagonalFallback) g.nearestCardinal?.let { return map[Gesture.key(g.fingers, it)] }
-        return null
+    private data class Where(val place: Place, val pkg: String, val keyboard: Boolean)
+
+    /** Dónde estamos: bloqueo, panel de notificaciones, pantalla de inicio o una app (y cuál). */
+    private fun where(): Where {
+        val pkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: foregroundPkg
+        val place = when {
+            locked() -> Place.LOCK
+            pkg == "com.android.systemui" -> Place.NOTIFICATIONS
+            pkg in launchers -> Place.HOME
+            else -> Place.APPS
+        }
+        return Where(place, pkg, keyboardVisible())
+    }
+
+    /** El gesto del usuario que corresponde (el de borde/zona gana al de "cualquier lugar") y su acción. */
+    private fun find(g: Gesture, w: Where, s: AppSettings): Pair<GestureDef, ActionSpec>? {
+        fun candidates(kind: Kind) = defs.filter {
+            it.enabled && it.fingers == g.fingers && it.kind == kind.name &&
+                it.areaEnum.contains(g.startX, g.startY) &&
+                w.place.name in it.worksIn && (!w.keyboard || it.withKeyboard)
+        }.sortedBy { if (it.areaEnum == Area.ANYWHERE) 1 else 0 }
+
+        var list = candidates(g.kind)
+        if (list.isEmpty() && g.kind.isDiagonal && s.diagonalFallback) g.nearestCardinal?.let { list = candidates(it) }
+        val def = list.firstOrNull() ?: return null
+        val action = def.perApp[w.pkg] ?: def.action
+        if (ActionType.of(action.type) == ActionType.NONE) return null
+        return def to action
     }
 
     private fun onGesture(g: Gesture) {
         val s = Repo.settings
-        Engine.lastGesture.value = g.describe()
         if (!s.enabled) return
+        val w = where()
 
-        // Toque simple: si hay "doble toque" asignado con los mismos dedos, esperamos a ver si llega el segundo.
-        if (g.kind == Kind.TAP) {
-            val dbl = active[Gesture.key(g.fingers, Kind.DOUBLE_TAP)]
-            if (dbl != null) {
-                val pending = pendingTap
-                if (pending != null && pendingTapFingers == g.fingers) {
-                    main.removeCallbacks(pending); pendingTap = null
-                    val d = Gesture(g.fingers, Kind.DOUBLE_TAP)
-                    Engine.lastGesture.value = d.describe()
-                    execute(d, dbl, s)
-                } else {
-                    pending?.let { main.removeCallbacks(it) }
-                    val single = lookup(g, s)
-                    val r = Runnable { pendingTap = null; single?.let { execute(g, it, Repo.settings) } }
-                    pendingTap = r; pendingTapFingers = g.fingers
-                    main.postDelayed(r, DOUBLE_TAP_MS)
-                }
-                return
-            }
+        // Detectado con los dedos apoyados: solo cuenta si el gesto está en "inmediatamente".
+        if (g.early) {
+            val m = find(g, w, s) ?: return
+            if (!m.first.immediate) return
+            handledSession = g.session
+            execute(g, m.first, m.second, s)
+            return
         }
-        lookup(g, s)?.let { execute(g, it, s) }
+        Engine.lastGesture.value = g.describe()
+        if (g.session == handledSession) return
+
+        // Toque simple: si hay "doble toque" con los mismos dedos, esperamos a ver si llega el segundo.
+        if (g.kind == Kind.TAP && defs.any { it.enabled && it.fingers == g.fingers && it.kind == Kind.DOUBLE_TAP.name }) {
+            val pending = pendingTap
+            if (pending != null && pendingTapFingers == g.fingers) {
+                main.removeCallbacks(pending); pendingTap = null
+                val d = g.copy(kind = Kind.DOUBLE_TAP)
+                Engine.lastGesture.value = d.describe()
+                find(d, w, s)?.let { execute(d, it.first, it.second, s) }
+            } else {
+                pending?.let { main.removeCallbacks(it) }
+                val single = find(g, w, s)
+                val r = Runnable { pendingTap = null; single?.let { execute(g, it.first, it.second, Repo.settings) } }
+                pendingTap = r; pendingTapFingers = g.fingers
+                main.postDelayed(r, DOUBLE_TAP_MS)
+            }
+            return
+        }
+        find(g, w, s)?.let { execute(g, it.first, it.second, s) }
     }
 
-    private fun execute(g: Gesture, spec: ActionSpec, s: AppSettings) {
+    private fun execute(g: Gesture, def: GestureDef, spec: ActionSpec, s: AppSettings) {
         val type = ActionType.of(spec.type)
         if (type == ActionType.NONE) return
-        val always = type == ActionType.PAUSE_GESTURES
-        if (!always) {
-            if (s.paused) return
-            if (s.pauseOnKeyboard && keyboardVisible()) return
-            if (!s.activeOnLockScreen && locked()) return
-        }
-        feedback(s, "${g.fingers} ${g.kind.symbol}  ${spec.describe()}")
+        if (s.paused && !def.ignorePause && type != ActionType.PAUSE_GESTURES) return
+        Engine.lastGesture.value = g.describe()
+        if (def.feedback) feedback(s, "${g.fingers} ${g.kind.symbol}  ${spec.describe()}")
         actions.run(spec)
     }
 

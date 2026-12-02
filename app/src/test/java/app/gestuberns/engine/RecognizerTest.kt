@@ -7,6 +7,8 @@ import org.junit.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
+private fun Gesture?.fk() = this?.let { it.fingers to it.kind }
+
 class RecognizerTest {
 
     private class Rig(minFingers: Int = 2, rotation: Int = 0, aspect: Float = 1f) {
@@ -29,7 +31,7 @@ class RecognizerTest {
             t += ms
             rec.onFrame(t + 5, emptyMap())
             t += 1000
-            return out.singleOrNull()
+            return out.filter { !it.early }.singleOrNull()
         }
     }
 
@@ -39,7 +41,7 @@ class RecognizerTest {
     @Test fun tresDedosAbajo() {
         val r = Rig()
         val s = row(3, 0.3f)
-        assertEquals(Gesture(3, Kind.DOWN), r.gesture(s, s.shift(0f, 0.3f)))
+        assertEquals(3 to Kind.DOWN, (r.gesture(s, s.shift(0f, 0.3f))).fk())
     }
 
     @Test fun cuatroDedosIzquierdaYArriba() {
@@ -73,7 +75,7 @@ class RecognizerTest {
     @Test fun toqueRapido() {
         val r = Rig()
         val s = row(3, 0.4f)
-        assertEquals(Gesture(3, Kind.TAP), r.gesture(s, s, ms = 120, steps = 3))
+        assertEquals(3 to Kind.TAP, (r.gesture(s, s, ms = 120, steps = 3)).fk())
     }
 
     @Test fun pellizcarYSeparar() {
@@ -102,7 +104,7 @@ class RecognizerTest {
         r.rec.tick(300)
         assertTrue(r.out.isEmpty())
         r.rec.tick(700)
-        assertEquals(Gesture(3, Kind.LONG_PRESS), r.out.single())
+        assertEquals(3 to Kind.LONG_PRESS, (r.out.single()).fk())
         // al soltar no dispara nada más
         r.rec.onFrame(900, emptyMap())
         assertEquals(1, r.out.size)
@@ -124,7 +126,7 @@ class RecognizerTest {
     @Test fun cincoOMasDedosCuentanComoCinco() {
         val r = Rig()
         val s = row(6, 0.4f, x0 = 0.1f, gap = 0.15f)
-        assertEquals(Gesture(5, Kind.DOWN), r.gesture(s, s.shift(0f, 0.3f)))
+        assertEquals(5 to Kind.DOWN, (r.gesture(s, s.shift(0f, 0.3f))).fk())
     }
 
     @Test fun dedosQueSeLevantanDeAUnoAlFinal() {
@@ -138,6 +140,6 @@ class RecognizerTest {
         rec.onFrame(t + 10, mapOf(0 to end[0], 1 to end[1]))
         rec.onFrame(t + 20, mapOf(1 to end[1]))
         rec.onFrame(t + 30, emptyMap())
-        assertEquals(Gesture(3, Kind.DOWN), out.single())
+        assertEquals(3 to Kind.DOWN, out.single { !it.early }.fk())
     }
 }

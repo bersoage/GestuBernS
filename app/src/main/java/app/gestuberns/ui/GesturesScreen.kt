@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.gestuberns.core.ActionType
+import app.gestuberns.core.GestureDef
 import app.gestuberns.core.Repo
 import app.gestuberns.core.describe
 import app.gestuberns.service.A11y
@@ -54,8 +55,8 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
     val gestures = config.items
     val engine by Engine.status.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
-    // null = cerrado; "" = gesto nuevo; otra cosa = clave del gesto que se edita
-    var wizard by rememberSaveable { mutableStateOf<String?>(null) }
+    // null = cerrado; "" = gesto nuevo; otra cosa = id del gesto que se edita
+    var editor by rememberSaveable { mutableStateOf<String?>(null) }
 
     var serviceOk by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
@@ -116,7 +117,7 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Todavía no tenés gestos", style = MaterialTheme.typography.titleMedium)
-                        Hint("Tocá NUEVO y elegí cuántos dedos, qué movimiento y qué acción.")
+                        Hint("Tocá NUEVO para crear el primero.")
                     }
                 }
             }
@@ -124,10 +125,10 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                 val k = it.kindOrNull
                 it.action.describe().contains(query, true) || (k?.label?.contains(query, true) == true) || "${it.fingers}" == query.trim()
             }
-            items(shown, key = { it.key }) { g ->
+            items(shown, key = { it.id }) { g ->
                 val k = g.kindOrNull
                 ListItem(
-                    modifier = Modifier.clickable { wizard = g.key },
+                    modifier = Modifier.clickable { editor = g.id },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = { GestureBadge(g.fingers, k, g.enabled) },
                     headlineContent = {
@@ -136,31 +137,37 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                                 AppIcon(g.action.arg, size = 22)
                                 Text("  ")
                             }
-                            Text(g.action.describe(), fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (ActionType.of(g.action.type) == ActionType.NONE) "Solo acciones por app" else g.action.describe(),
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     },
-                    supportingContent = { Text("${g.fingers} dedos · ${k?.label ?: g.kind}") },
-                    trailingContent = { Switch(checked = g.enabled, onCheckedChange = { Repo.setGestureEnabled(g.key, it) }) },
+                    supportingContent = {
+                        Text(g.shortLabel() + if (g.perApp.isNotEmpty()) " · ${g.perApp.size} apps aparte" else "")
+                    },
+                    trailingContent = { Switch(checked = g.enabled, onCheckedChange = { Repo.setGestureEnabled(g.id, it) }) },
                 )
             }
         }
 
         ExtendedFloatingActionButton(
-            onClick = { wizard = "" },
+            onClick = { editor = "" },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
             text = { Text("NUEVO", fontWeight = FontWeight.Bold) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
 
-    wizard?.let { key ->
-        val editing = gestures.firstOrNull { it.key == key }
-        GestureWizard(
-            editing = editing,
-            existing = gestures,
-            onDismiss = { wizard = null },
-            onSave = { def -> Repo.saveGesture(def, replacing = editing?.key); wizard = null },
-            onDelete = { Repo.deleteGesture(key); wizard = null },
+    editor?.let { id ->
+        val existing = gestures.firstOrNull { it.id == id }
+        val initial = remember(id) { existing ?: GestureDef() }
+        GestureEditor(
+            initial = initial,
+            isNew = existing == null,
+            onDismiss = { editor = null },
+            onSave = { def -> Repo.saveGesture(def); editor = null },
+            onDelete = { Repo.deleteGesture(id); editor = null },
         )
     }
 }

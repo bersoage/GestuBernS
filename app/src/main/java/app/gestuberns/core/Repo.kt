@@ -48,7 +48,10 @@ object Repo {
         val f = file
         firstRun = !f.exists()
         if (f.exists()) {
-            runCatching { _config.value = json.decodeFromString(Config.serializer(), f.readText()).migrated() }
+            runCatching {
+                _config.value = json.decodeFromString(Config.serializer(), f.readText()).migrated()
+                save(_config.value)
+            }
         }
     }
 
@@ -61,19 +64,16 @@ object Repo {
     fun updateSettings(backup: Boolean = true, change: (AppSettings) -> AppSettings) =
         update(backup) { it.copy(settings = change(it.settings)) }
 
-    /** Guarda un gesto. Si ya había uno con los mismos dedos y movimiento (o es el que se está editando, [replacing]), lo reemplaza. */
-    fun saveGesture(def: GestureDef, replacing: String? = null) = update { c ->
-        val list = c.items.toMutableList()
-        val at = list.indexOfFirst { it.key == (replacing ?: def.key) }
-        list.removeAll { it.key == def.key || it.key == replacing }
-        if (at >= 0) list.add(at.coerceAtMost(list.size), def) else list.add(def)
-        c.copy(items = list)
+    /** Guarda un gesto nuevo o editado (por [GestureDef.id]). */
+    fun saveGesture(def: GestureDef) = update { c ->
+        val i = c.items.indexOfFirst { it.id == def.id }
+        c.copy(items = if (i >= 0) c.items.toMutableList().also { it[i] = def } else c.items + def)
     }
 
-    fun deleteGesture(key: String) = update { c -> c.copy(items = c.items.filterNot { it.key == key }) }
+    fun deleteGesture(id: String) = update { c -> c.copy(items = c.items.filterNot { it.id == id }) }
 
-    fun setGestureEnabled(key: String, enabled: Boolean) = update { c ->
-        c.copy(items = c.items.map { if (it.key == key) it.copy(enabled = enabled) else it })
+    fun setGestureEnabled(id: String, enabled: Boolean) = update { c ->
+        c.copy(items = c.items.map { if (it.id == id) it.copy(enabled = enabled) else it })
     }
 
     @Synchronized
