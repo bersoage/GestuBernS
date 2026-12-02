@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -274,17 +275,31 @@ fun LaunchpadOverlay(
                     }
                 }
 
-                // ---- Grupos de Q'App, abajo de todo (la cantidad de filas que elegiste) ----
+                // ---- Grupos de Q'App, abajo de todo: franja de otro color con las dos apps vinculadas ----
                 if (openFolder == null && lp.qappRows > 0 && qGroups.isNotEmpty()) {
-                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = textColor.copy(alpha = 0.15f))
-                    Text(
-                        "Q'App", color = textColor, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                    Column(Modifier.heightIn(max = cellH * lp.qappRows + 8.dp).verticalScroll(rememberScrollState())) {
-                        Grid(qGroups.map { g ->
-                            Cell("q-${g.id}", g.name, { s -> QappGroupIcon(g, s) }) { onRun(app.gestuberns.core.Qapp.groupSpec(g)) }
-                        }, lp, cellW, textColor)
+                    val band = Color(lp.qappColor)
+                    val bandText = if (0.2126f * band.red + 0.7152f * band.green + 0.0722f * band.blue > 0.55f) Color(0xFF1A1A1A) else Color.White
+                    Spacer(Modifier.size(8.dp))
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(band, RoundedCornerShape((lp.corner * 0.7f).dp))
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp)) {
+                            AppLogo(20.dp)
+                            Icon(
+                                androidx.compose.material.icons.Icons.Filled.Link, contentDescription = null, tint = bandText.copy(alpha = 0.8f),
+                                modifier = Modifier.padding(horizontal = 4.dp).size(16.dp),
+                            )
+                            AppIcon(app.gestuberns.core.Qapp.PKG, 20)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Q'App", color = bandText, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp)
+                        }
+                        Column(Modifier.heightIn(max = cellH * lp.qappRows + 8.dp).verticalScroll(rememberScrollState())) {
+                            Grid(qGroups.map { g ->
+                                Cell("q-${g.id}", g.name, { s -> QappGroupIcon(g, s) }) { onRun(app.gestuberns.core.Qapp.groupSpec(g)) }
+                            }, lp, cellW - (12.dp / lp.columns), bandText)
+                        }
                     }
                 }
             }

@@ -256,6 +256,8 @@ data class Launchpad(
     val qappRows: Int = 0,
     /** Qué grupos de Q'App mostrar en este launchpad (vacío = todos). */
     val qappGroupIds: List<String> = emptyList(),
+    /** Color de la franja de Q'App (ARGB). */
+    val qappColor: Long = 0xFF1F4268,
 )
 
 /** Un grupo de Q'App (copia: el original lo maneja Q'App). */
