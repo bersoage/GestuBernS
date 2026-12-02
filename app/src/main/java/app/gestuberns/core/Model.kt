@@ -163,6 +163,9 @@ data class Config(
     val launchpads: List<Launchpad> = listOf(Launchpad(id = "lp1", name = "Launchpad 1")),
     /** Carpetas: se pueden usar en varios launchpads. */
     val folders: List<Folder> = emptyList(),
+    /** Grupos importados de Q'App (la app hermana que congela apps). */
+    val qappGroups: List<QGroup> = emptyList(),
+    val qappSyncedAt: Long = 0,
     /** Solo en backups/importaciones: íconos (nombre de archivo → PNG en base64). */
     val embeddedIcons: Map<String, String> = emptyMap(),
 ) {
@@ -249,6 +252,20 @@ data class Launchpad(
     val animation: Boolean = true,
     /** Oscurecer lo que queda atrás. */
     val dim: Boolean = true,
+    /** Filas de grupos de Q'App abajo de todo (0 = no mostrarlos). */
+    val qappRows: Int = 0,
+)
+
+/** Un grupo de Q'App (copia: el original lo maneja Q'App). */
+@Serializable
+data class QGroup(
+    val id: String,
+    val name: String = "",
+    /** Clave del ícono en el catálogo de Q'App, o "app:paquete". */
+    val icon: String = "folder",
+    /** Índice del color en la paleta de Q'App. */
+    val color: Int = 0,
+    val packages: List<String> = emptyList(),
 )
 
 object Defaults {

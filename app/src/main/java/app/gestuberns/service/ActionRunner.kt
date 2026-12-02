@@ -137,6 +137,7 @@ class ActionRunner(private val svc: Context) {
                     .putExtra("id", spec.arg)
                 startIntent(i)
             }
+            ActionType.QAPP_GROUP -> startIntent(app.gestuberns.core.Qapp.groupIntent(spec.arg))
             ActionType.SHORTCUT -> {
                 val i = runCatching { Intent.parseUri(spec.arg, Intent.URI_INTENT_SCHEME) }.getOrNull()
                 if (i == null) Brain.toast("El acceso directo está roto") else startIntent(i)

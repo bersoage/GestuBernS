@@ -224,6 +224,7 @@ fun actionVector(type: ActionType): ImageVector = when (type) {
     ActionType.WEB_SEARCH -> Icons.Filled.Search
     ActionType.LAUNCHPAD -> Icons.Filled.Apps
     ActionType.SHORTCUT -> Icons.Filled.Link
+    ActionType.QAPP_GROUP -> Icons.Filled.Folder
     ActionType.PAUSE_GESTURES -> Icons.Filled.PauseCircle
     ActionType.OPEN_GESTUBERNS -> Icons.Filled.TouchApp
 }
@@ -235,6 +236,10 @@ fun ActionIcon(spec: ActionSpec, size: Dp = 40.dp, tint: Color = MaterialTheme.c
     val file = customIcon.ifBlank { spec.icon }
     when {
         file.isNotBlank() -> StoredIcon(file, size)
+        type == ActionType.QAPP_GROUP -> {
+            val g = app.gestuberns.core.Repo.config.value.qappGroups.firstOrNull { it.id == spec.arg }
+            if (g != null) QappGroupIcon(g, size) else FolderIcon(size)
+        }
         type == ActionType.LAUNCH_APP && spec.arg.isNotBlank() -> AppIcon(spec.arg, size.value.toInt())
         else -> Box(Modifier.size(size), contentAlignment = androidx.compose.ui.Alignment.Center) {
             Icon(actionVector(type), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.7f))

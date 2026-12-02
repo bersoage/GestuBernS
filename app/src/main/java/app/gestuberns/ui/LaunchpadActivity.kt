@@ -112,6 +112,7 @@ class LaunchpadActivity : ComponentActivity() {
         val intent: Intent? = when (type) {
             ActionType.LAUNCH_APP -> packageManager.getLaunchIntentForPackage(spec.arg)
             ActionType.SHORTCUT -> runCatching { Intent.parseUri(spec.arg, Intent.URI_INTENT_SCHEME) }.getOrNull()
+            ActionType.QAPP_GROUP -> app.gestuberns.core.Qapp.groupIntent(spec.arg)
             else -> null
         }
         if (intent != null) {
@@ -144,6 +145,12 @@ fun LaunchpadOverlay(
     var recents by remember { mutableStateOf<List<String>>(emptyList()) }
     var usageOk by remember { mutableStateOf(true) }
     val shown = remember { MutableTransitionState(!lp.animation) }.apply { targetState = true }
+
+    val qGroups = Repo.config.collectAsState().value.qappGroups
+    // Con root, los grupos de Q'App se actualizan solos cada vez que se abre el launchpad.
+    LaunchedEffect(lp.qappRows) {
+        if (lp.qappRows > 0 && !preview) withContext(Dispatchers.IO) { runCatching { app.gestuberns.core.Qapp.syncWithRoot() } }
+    }
 
     LaunchedEffect(lp.recents) {
         if (lp.recents > 0) {
@@ -256,12 +263,26 @@ fun LaunchpadOverlay(
                             }
                             Grid(items.mapNotNull { itemCell(it) }, lp, cellW, textColor)
                         }
-                        if (lp.items.isEmpty()) {
+                        if (lp.items.isEmpty() && (lp.qappRows == 0 || qGroups.isEmpty())) {
                             Text(
                                 "Este launchpad está vacío. Agregale apps y acciones desde GestuBernS → Launchpad.",
                                 color = textColor.copy(alpha = 0.75f), modifier = Modifier.padding(8.dp),
                             )
                         }
+                    }
+                }
+
+                // ---- Grupos de Q'App, abajo de todo (la cantidad de filas que elegiste) ----
+                if (openFolder == null && lp.qappRows > 0 && qGroups.isNotEmpty()) {
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = textColor.copy(alpha = 0.15f))
+                    Text(
+                        "Q'App", color = textColor, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                    Column(Modifier.heightIn(max = cellH * lp.qappRows + 8.dp).verticalScroll(rememberScrollState())) {
+                        Grid(qGroups.map { g ->
+                            Cell("q-${g.id}", g.name, { s -> QappGroupIcon(g, s) }) { onRun(app.gestuberns.core.Qapp.groupSpec(g)) }
+                        }, lp, cellW, textColor)
                     }
                 }
             }

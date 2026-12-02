@@ -53,7 +53,7 @@ import kotlinx.coroutines.withContext
 
 /** En qué paso está el selector de acción (para que el "volver" de afuera lo maneje). */
 class ChooserState {
-    enum class Step { MENU, LIST, APPS, SHORTCUTS, LAUNCHPADS, TEXT }
+    enum class Step { MENU, LIST, APPS, SHORTCUTS, LAUNCHPADS, TEXT, QGROUPS }
 
     var step by mutableStateOf(Step.MENU)
     var textType by mutableStateOf(ActionType.SHELL)
@@ -63,7 +63,7 @@ class ChooserState {
         step = when (step) {
             Step.MENU -> return false
             Step.LIST, Step.APPS, Step.SHORTCUTS -> Step.MENU
-            Step.LAUNCHPADS, Step.TEXT -> Step.LIST
+            Step.LAUNCHPADS, Step.TEXT, Step.QGROUPS -> Step.LIST
         }
         return true
     }
@@ -75,6 +75,7 @@ class ChooserState {
         Step.SHORTCUTS -> "Acceso directo"
         Step.LAUNCHPADS -> "Launchpad"
         Step.TEXT -> textType.label.removeSuffix("…")
+        Step.QGROUPS -> "Grupo de Q'App"
     }
 }
 
@@ -104,12 +105,14 @@ fun ActionChooser(state: ChooserState, current: ActionSpec?, noneLabel: String?,
                 ArgKind.APP -> state.step = ChooserState.Step.APPS
                 ArgKind.SHORTCUT -> state.step = ChooserState.Step.SHORTCUTS
                 ArgKind.LAUNCHPAD -> state.step = ChooserState.Step.LAUNCHPADS
+                ArgKind.QGROUP -> state.step = ChooserState.Step.QGROUPS
                 else -> { state.textType = type; state.step = ChooserState.Step.TEXT }
             }
         }
         ChooserState.Step.APPS -> AppList { pkg, label -> onPick(ActionSpec(ActionType.LAUNCH_APP.name, pkg, label)) }
         ChooserState.Step.SHORTCUTS -> ShortcutList(onPick)
         ChooserState.Step.LAUNCHPADS -> LaunchpadList(onPick)
+        ChooserState.Step.QGROUPS -> QGroupList(onPick)
         ChooserState.Step.TEXT -> TextArg(state.textType, current?.takeIf { it.type == state.textType.name }?.arg ?: "") { v ->
             onPick(ActionSpec(state.textType.name, v, if (state.textType.arg == ArgKind.SEARCH) "" else v))
         }
@@ -138,6 +141,24 @@ private fun LaunchpadList(onPick: (ActionSpec) -> Unit) {
                 leadingContent = { Icon(Icons.Filled.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 headlineContent = { Text(lp.name, fontWeight = FontWeight.SemiBold) },
                 supportingContent = { Text("${lp.items.size} ítems") },
+            )
+        }
+    }
+}
+
+@Composable
+private fun QGroupList(onPick: (ActionSpec) -> Unit) {
+    val groups = Repo.config.collectAsState().value.qappGroups
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (groups.isEmpty()) item {
+            Hint("Todavía no importaste los grupos de Q'App: hacelo desde la pestaña Launchpad → Grupos de Q'App.")
+        }
+        items(groups, key = { it.id }) { g ->
+            ListItem(
+                modifier = Modifier.clickable { onPick(app.gestuberns.core.Qapp.groupSpec(g)) },
+                leadingContent = { QappGroupIcon(g, 40.dp) },
+                headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
+                supportingContent = { Text("${g.packages.size} apps") },
             )
         }
     }

@@ -1,7 +1,7 @@
 package app.gestuberns.core
 
 /** Qué dato extra necesita una acción. */
-enum class ArgKind { NONE, APP, COMMAND, TASKER, KEYCODE, LAUNCHPAD, SHORTCUT, URL, SEARCH }
+enum class ArgKind { NONE, APP, COMMAND, TASKER, KEYCODE, LAUNCHPAD, SHORTCUT, URL, SEARCH, QGROUP }
 
 /**
  * Todas las acciones que se le pueden asignar a un gesto.
@@ -52,6 +52,7 @@ enum class ActionType(
 
     LAUNCHPAD("Abrir launchpad…", "Launchpad", arg = ArgKind.LAUNCHPAD),
     SHORTCUT("Acceso directo…", "Launchpad", arg = ArgKind.SHORTCUT),
+    QAPP_GROUP("Grupo de Q'App…", "Launchpad", arg = ArgKind.QGROUP),
 
     PAUSE_GESTURES("Pausar / reanudar gestos", "GestuBernS"),
     OPEN_GESTUBERNS("Abrir GestuBernS", "GestuBernS");
@@ -75,5 +76,6 @@ fun ActionSpec.describe(): String {
         ArgKind.SHORTCUT -> label.ifBlank { "Acceso directo" }
         ArgKind.URL -> label.ifBlank { arg }
         ArgKind.SEARCH -> if (arg.isBlank()) "Buscar en la web" else "Buscar: $arg"
+        ArgKind.QGROUP -> label.ifBlank { "Grupo de Q'App" }
     }
 }
