@@ -216,6 +216,8 @@ fun SettingsScreen() {
             if (s.latestBeta > BuildConfig.BETA) UpdateBox(s.latestBeta)
         }
 
+        if (s.hidePartner) PartnerCard()
+
         SectionCard("Acerca de") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -225,6 +227,7 @@ fun SettingsScreen() {
                     Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
                     Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
+                    Hint("Probala con Q'App ❄️: congela las apps que no usás y GestuBernS te las abre con un gesto.")
                     TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }, contentPadding = PaddingValues(0.dp)) {
                         Text("Ver el proyecto en GitHub")
                     }

@@ -107,3 +107,24 @@ fun StatusLine(tone: Tone, title: String, detail: String? = null) {
 fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+/** Tarjeta "Mejor con Q'App": la app hermana que congela lo que no usás. */
+@Composable
+fun PartnerCard(onHide: (() -> Unit)? = null) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val installed = app.gestuberns.core.Partner.installed(ctx)
+    SectionCard("Mejor con Q'App ❄️") {
+        Text(
+            if (installed) "Ya tenés Q'App: congelá las apps que casi no usás y abrilas con un gesto o desde el launchpad de GestuBernS."
+            else "Q'App congela las apps que casi no usás: no gastan batería ni memoria, no te escuchan ni leen la pantalla, y nada de publicidad ni mensajitos. GestuBernS las abre al toque cuando las necesitás, con un gesto o desde el launchpad.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (!installed) Hint("Tener 100 apps instaladas, pero ninguna molestando de fondo. Gratis, sin anuncios, del mismo autor.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Button(onClick = { app.gestuberns.core.Partner.open(ctx) }) {
+                Text(if (installed) "Abrir Q'App" else "Conseguir Q'App")
+            }
+            if (onHide != null) androidx.compose.material3.TextButton(onClick = onHide) { Text("No mostrar más") }
+        }
+    }
+}

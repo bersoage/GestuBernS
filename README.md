@@ -39,6 +39,20 @@ Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS
 | 🔄 **Se actualiza sola** | Busca betas nuevas en GitHub y, con root o Shizuku, las instala sin preguntar. |
 | 🛡️ **Se mantiene viva** | Se reactiva sola si HyperOS la mata y al reiniciar el celular. |
 
+## ❄️ Mejor con Q'App
+
+GestuBernS y **[Q'App (QarentenApp)](https://github.com/bersoage/QarentenApp)** son apps separadas, del mismo autor,
+que juntas cambian cómo usás el celular:
+
+- **Q'App** congela las apps que casi no usás: no gastan batería ni memoria, no escuchan el micrófono,
+  no leen la pantalla ni te llenan de publicidad, ofertas o mensajitos.
+- **GestuBernS** te las abre en el momento en que las necesitás, con un gesto o desde el **launchpad**,
+  que funciona como un launcher a mano en cualquier pantalla.
+
+Tener 100 apps instaladas, pero ninguna molestando de fondo. Las dos son gratis y sin anuncios.
+
+<p align="center"><a href="https://github.com/bersoage/QarentenApp/releases/latest"><b>⬇️ Conseguir Q'App</b></a></p>
+
 ## 🔐 Root, Shizuku o accesibilidad
 
 GestuBernS lee los toques crudos de la pantalla (`/dev/input`) con el `cat` del propio sistema, sin binarios raros.

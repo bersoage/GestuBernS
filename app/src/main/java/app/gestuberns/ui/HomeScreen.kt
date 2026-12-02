@@ -222,6 +222,8 @@ fun HomeScreen() {
 
         if (s.latestBeta > BuildConfig.BETA && BuildConfig.BETA > 0) UpdateBox(s.latestBeta)
 
+        if (!s.hidePartner) PartnerCard(onHide = { Repo.updateSettings { it.copy(hidePartner = true) } })
+
         if (HyperOs.isXiaomi) {
             SectionCard("Para que HyperOS no lo mate") {
                 Hint("1. Inicio automático: prendido.\n2. Batería: «Sin restricciones».\n3. Otros permisos: «Mostrar ventanas emergentes en segundo plano» (para abrir apps con gestos).\n4. En Ajustes → Ajustes adicionales → Atajos de gestos, apagá la captura con 3 dedos si usás 3 dedos ↓.")
