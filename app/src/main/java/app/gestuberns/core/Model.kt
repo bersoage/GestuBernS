@@ -161,6 +161,8 @@ data class Config(
     val launchpads: List<Launchpad> = listOf(Launchpad(id = "lp1", name = "Launchpad 1")),
     /** Carpetas: se pueden usar en varios launchpads. */
     val folders: List<Folder> = emptyList(),
+    /** Solo en backups/importaciones: íconos (nombre de archivo → PNG en base64). */
+    val embeddedIcons: Map<String, String> = emptyMap(),
 ) {
     fun launchpad(id: String): Launchpad? = launchpads.firstOrNull { it.id == id }
     fun folder(id: String): Folder? = folders.firstOrNull { it.id == id }

@@ -41,6 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clip
 import app.gestuberns.BuildConfig
 import app.gestuberns.core.AppSettings
 import app.gestuberns.core.Defaults
@@ -209,9 +215,17 @@ fun SettingsScreen() {
         }
 
         SectionCard("Acerca de") {
-            Text("GestuBernS ${BuildConfig.VERSION_NAME}")
-            Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
-            TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }) { Text("Ver el proyecto en GitHub") }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                AppLogo(112.dp)
+                Spacer(Modifier.height(12.dp))
+                Text("GestuBernS", fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Text("Versión ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Creada por Bernardo Soage", modifier = Modifier.padding(top = 8.dp))
+                Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
+                TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }) { Text("Ver el proyecto en GitHub") }
+            }
         }
     }
 
@@ -247,6 +261,21 @@ fun SettingsScreen() {
                 }) { Text("Sí, restaurar") }
             },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+/** El ícono de la app en grande (fondo degradé + mano), con las esquinas redondeadas. */
+@Composable
+fun AppLogo(size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.26f))) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(app.gestuberns.R.drawable.ic_launcher_bg), contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(app.gestuberns.R.drawable.ic_launcher_fg), contentDescription = "GestuBernS",
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }

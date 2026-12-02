@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import app.gestuberns.core.ActionSpec
 import app.gestuberns.core.ActionType
 import app.gestuberns.engine.Kind
@@ -280,6 +281,19 @@ object IconStore {
 
     fun load(ctx: Context, name: String): ImageBitmap? {
         cache.get(name)?.let { return it }
+        // "res:paquete|paquete:tipo/nombre" = un ícono que está dentro de otra app (por ejemplo, el de Q'App)
+        if (name.startsWith("res:")) {
+            val (pkg, resName) = name.removePrefix("res:").split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            val b = runCatching {
+                val res = ctx.packageManager.getResourcesForApplication(pkg)
+                val id = res.getIdentifier(resName, null, null)
+                androidx.core.content.res.ResourcesCompat.getDrawable(res, id, null)
+            }.getOrNull()?.let { d -> d.toBitmap(192, 192).asImageBitmap() }
+                ?: runCatching { ctx.packageManager.getApplicationIcon(pkg).toBitmap(192, 192).asImageBitmap() }.getOrNull()
+                ?: return null
+            cache.put(name, b)
+            return b
+        }
         val f = File(dir(ctx), name)
         if (!f.exists()) return null
         val b = BitmapFactory.decodeFile(f.path)?.asImageBitmap() ?: return null

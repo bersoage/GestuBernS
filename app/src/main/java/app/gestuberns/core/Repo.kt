@@ -109,13 +109,43 @@ object Repo {
 
     // ---------------- Backup ----------------
 
-    fun exportJson(): String = json.encodeToString(Config.serializer(), _config.value)
+    private val iconDir get() = File(app.filesDir, "icons").apply { mkdirs() }
+
+    /** Nombres de los íconos guardados (archivos) que usa la configuración. */
+    private fun usedIcons(c: Config): Set<String> {
+        val out = HashSet<String>()
+        fun spec(a: ActionSpec) { if (a.icon.isNotBlank()) out += a.icon }
+        fun item(i: LpItem) { spec(i.action); if (i.icon.isNotBlank()) out += i.icon }
+        c.items.forEach { g -> spec(g.action); g.perApp.values.forEach(::spec) }
+        c.launchpads.forEach { lp -> lp.items.forEach(::item) }
+        c.folders.forEach { f -> if (f.icon.isNotBlank()) out += f.icon; f.items.forEach(::item) }
+        return out.filterNot { it.startsWith("res:") }.toSet()
+    }
+
+    /** La configuración en JSON, con los íconos adentro (así un backup sobrevive a un formateo completo). */
+    fun exportJson(): String {
+        val c = _config.value
+        val icons = usedIcons(c).mapNotNull { name ->
+            val f = File(iconDir, name)
+            if (f.exists()) name to android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) else null
+        }.toMap()
+        return json.encodeToString(Config.serializer(), c.copy(embeddedIcons = icons))
+    }
 
     /** Carga una configuración exportada. Los datos de esta instalación (última beta vista) se conservan. */
     fun importJson(text: String): Boolean = runCatching {
         val c = json.decodeFromString(Config.serializer(), text).migrated()
+        c.embeddedIcons.forEach { (name, b64) ->
+            if (name.contains('/') || name.contains("..")) return@forEach
+            runCatching { File(iconDir, name).writeBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)) }
+        }
         val keep = _config.value.settings
-        update { c.copy(settings = c.settings.copy(lastUpdateCheck = keep.lastUpdateCheck, latestBeta = keep.latestBeta, paused = false)) }
+        update {
+            c.copy(
+                embeddedIcons = emptyMap(),
+                settings = c.settings.copy(lastUpdateCheck = keep.lastUpdateCheck, latestBeta = keep.latestBeta, paused = false),
+            )
+        }
         true
     }.getOrDefault(false)
 
