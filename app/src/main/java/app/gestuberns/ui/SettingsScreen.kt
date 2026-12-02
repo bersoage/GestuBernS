@@ -126,8 +126,6 @@ fun SettingsScreen() {
 
         // ---------------- Gestos ----------------
         SectionCard("Gestos") {
-            Text("Dedos mínimos", style = MaterialTheme.typography.bodyLarge)
-            ChoiceChips(listOf(2 to "2 dedos", 3 to "3 dedos"), s.minFingers) { v -> set { it.copy(minFingers = v) } }
             SettingSlider(
                 "Largo del deslizamiento", "×" + String.format(Locale.US, "%.1f", s.swipeSize),
                 s.swipeSize, 0.5f..2f,

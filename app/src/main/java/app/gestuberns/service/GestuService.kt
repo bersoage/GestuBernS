@@ -19,6 +19,7 @@ import android.widget.Toast
 import app.gestuberns.core.ActionSpec
 import app.gestuberns.core.ActionType
 import app.gestuberns.core.AppSettings
+import app.gestuberns.core.Config
 import app.gestuberns.core.Repo
 import app.gestuberns.core.describe
 import app.gestuberns.engine.Gesture
@@ -73,11 +74,14 @@ class GestuService : AccessibilityService() {
             onGesture = { g -> main.post { onGesture(g) } },
             scheduleTick = { ms -> main.removeCallbacks(tick); main.postDelayed(tick, ms) },
         )
-        scope.launch { Repo.config.collect { apply(it.settings) } }
+        scope.launch { Repo.config.collect { apply(it) } }
     }
 
-    private fun apply(s: AppSettings) {
-        params.minFingers = s.minFingers
+    private fun apply(c: Config) {
+        val s = c.settings
+        // Los gestos con pocos dedos solo se escuchan si tienen algo asignado (así no molestan al zoom o al scroll).
+        params.minFingers = c.gestures.keys.mapNotNull { it.substringBefore(':').toIntOrNull() }
+            .minOrNull()?.coerceIn(Gesture.MIN_FINGERS, Gesture.MAX_FINGERS) ?: 3
         params.sizeMul = s.swipeSize
         if (!s.enabled) { if (reader.running) reader.stop(); return }
         val changed = s.touchDevice != lastDevice || s.mode != lastMode

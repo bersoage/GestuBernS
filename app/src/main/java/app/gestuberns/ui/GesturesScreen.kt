@@ -38,9 +38,7 @@ import app.gestuberns.engine.Kind
 @Composable
 fun GesturesScreen() {
     val config by Repo.config.collectAsState()
-    val minF = config.settings.minFingers
-    var picked by rememberSaveable { mutableIntStateOf(3) }
-    val fingers = picked.coerceAtLeast(minF)
+    var fingers by rememberSaveable { mutableIntStateOf(3) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     LazyColumn(
@@ -52,12 +50,12 @@ fun GesturesScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Gestos", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 ChoiceChips(
-                    options = (minF..Gesture.MAX_FINGERS).map { it to "$it dedos" },
+                    options = (Gesture.MIN_FINGERS..Gesture.MAX_FINGERS).map { it to "$it dedos" },
                     selected = fingers,
-                    onSelect = { picked = it },
+                    onSelect = { fingers = it },
                 )
                 if (fingers == 3) Hint("Ojo: HyperOS usa 3 dedos ↓ para la captura. Si lo asignás acá, apagá ese atajo en Ajustes → Ajustes adicionales → Atajos de gestos.")
-                if (fingers == 2) Hint("Con 2 dedos los gestos chocan con el zoom y el desplazamiento de las apps: usalos con cuidado.")
+                if (fingers == 2) Hint("Los gestos de 2 dedos se activan solo si les asignás algo. Ojo: pellizcar y deslizar con 2 dedos chocan con el zoom y el scroll de las apps; los toques, el doble toque y mantener apretado son más seguros.")
             }
         }
         items(Kind.entries.toList(), key = { it.name }) { kind ->

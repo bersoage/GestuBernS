@@ -187,7 +187,7 @@ fun HomeScreen() {
             StatusLine(
                 Tone.INFO,
                 if (lastGesture.isBlank()) "Todavía no hiciste ningún gesto" else "Último gesto: $lastGesture",
-                if (lastGesture.isBlank()) "Probá deslizar con ${s.minFingers} dedos y fijate acá." else null,
+                if (lastGesture.isBlank()) "Probá deslizar con 3 dedos y fijate acá." else null,
             )
         }
 
