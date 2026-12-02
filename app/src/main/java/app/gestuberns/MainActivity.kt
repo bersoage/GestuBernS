@@ -11,7 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import app.gestuberns.core.Notifier
 import app.gestuberns.core.Repo
-import app.gestuberns.service.GestuService
+import app.gestuberns.service.Brain
 import app.gestuberns.ui.GestuTheme
 import app.gestuberns.ui.Root
 import rikka.shizuku.Shizuku
@@ -19,7 +19,7 @@ import rikka.shizuku.Shizuku
 class MainActivity : ComponentActivity() {
 
     private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, result ->
-        if (result == PackageManager.PERMISSION_GRANTED) GestuService.instance?.restartEngine()
+        if (result == PackageManager.PERMISSION_GRANTED) Brain.restartEngine()
     }
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -37,6 +37,11 @@ class MainActivity : ComponentActivity() {
 
         val openUpdates = intent?.getBooleanExtra(Notifier.EXTRA_OPEN_UPDATE, false) == true
         setContent { GestuTheme { Root(openUpdates) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Brain.ensure(this)
     }
 
     override fun onDestroy() {

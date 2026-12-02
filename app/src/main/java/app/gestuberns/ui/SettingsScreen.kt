@@ -48,7 +48,8 @@ import app.gestuberns.core.ModePref
 import app.gestuberns.core.Repo
 import app.gestuberns.core.Updater
 import app.gestuberns.service.Engine
-import app.gestuberns.service.GestuService
+import app.gestuberns.service.ServiceMode
+import app.gestuberns.service.Brain
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -152,8 +153,25 @@ fun SettingsScreen() {
             Hint(if (s.touchDevice.isBlank()) "Detectada sola" else "Elegida a mano: ${s.touchDevice}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickDevice = true }) { Text("Elegir…") }
-                OutlinedButton(onClick = { GestuService.instance?.restartEngine(); message = "Motor reiniciado" }) { Text("Reiniciar motor") }
+                OutlinedButton(onClick = { Brain.restartEngine(); message = "Motor reiniciado" }) { Text("Reiniciar motor") }
             }
+            Text("Modo del servicio", style = MaterialTheme.typography.bodyLarge)
+            ChoiceChips(
+                listOf(
+                    ServiceMode.AUTO to "Automático",
+                    ServiceMode.NO_A11Y to "Sin accesibilidad (como GMD)",
+                    ServiceMode.A11Y to "Con accesibilidad",
+                ),
+                s.serviceMode,
+            ) { v -> set { it.copy(serviceMode = v) }; Brain.ensure(ctx) }
+            Hint(
+                when (s.serviceMode) {
+                    ServiceMode.NO_A11Y -> "Todo con root o Shizuku y una notificación fija, como hacía GMD."
+                    ServiceMode.A11Y -> "Usa el servicio de accesibilidad. Sin root ni Shizuku, solo gestos de 1 dedo desde los bordes."
+                    else -> "Si el servicio de accesibilidad está prendido lo usa; si no, con root o Shizuku arranca sin accesibilidad."
+                }
+            )
+            SettingSwitch("Mostrar las tiras de borde", "Solo en modo sin root: pinta las zonas invisibles de los bordes para verlas", s.showStrips) { v -> set { it.copy(showStrips = v) } }
             SettingSwitch("Mantener vivo", "Si HyperOS apaga el servicio, lo vuelve a prender con root o Shizuku (y al reiniciar el celular)", s.keepAlive) { v -> set { it.copy(keepAlive = v) } }
         }
 

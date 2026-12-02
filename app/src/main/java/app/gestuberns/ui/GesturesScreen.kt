@@ -43,7 +43,7 @@ import app.gestuberns.core.ActionType
 import app.gestuberns.core.GestureDef
 import app.gestuberns.core.Repo
 import app.gestuberns.core.describe
-import app.gestuberns.service.A11y
+import app.gestuberns.service.Brain
 import app.gestuberns.service.Engine
 import kotlinx.coroutines.delay
 
@@ -60,7 +60,7 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
 
     var serviceOk by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        while (true) { serviceOk = A11y.isEnabled(ctx) && A11y.isRunning(); delay(2000) }
+        while (true) { serviceOk = Brain.running(); delay(2000) }
     }
     val problem = when {
         !config.settings.enabled -> "Los gestos están apagados"

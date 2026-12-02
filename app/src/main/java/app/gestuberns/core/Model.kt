@@ -49,6 +49,10 @@ data class AppSettings(
     val showToast: Boolean = true,
 
     // ---- Servicio ----
+    /** AUTO, NO_A11Y (servicio en primer plano, como GMD) o A11Y (servicio de accesibilidad). */
+    val serviceMode: String = "AUTO",
+    /** Pintar las tiras de borde (modo sin root) para verlas. */
+    val showStrips: Boolean = false,
     /** Si HyperOS apaga el servicio, volver a prenderlo con root/Shizuku. */
     val keepAlive: Boolean = true,
 

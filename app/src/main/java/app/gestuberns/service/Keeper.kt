@@ -105,12 +105,16 @@ class KeepAliveWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         Repo.init(applicationContext)
         val s = Repo.settings
         if (!s.enabled || !s.keepAlive) return@withContext Result.success()
-        if (A11y.isEnabled(applicationContext) && A11y.isRunning()) return@withContext Result.success()
         val mode = Shell.detect()
-        if (mode == Mode.NONE) {
+        // Con accesibilidad (elegida, o sin root/Shizuku): que esté prendida.
+        val wantA11y = s.serviceMode == ServiceMode.A11Y || (s.serviceMode == ServiceMode.AUTO && A11y.isEnabled(applicationContext))
+        if (wantA11y && mode != Mode.NONE && !A11y.isRunning()) A11y.enableWithShell(applicationContext, mode)
+        // Sin accesibilidad: el servicio en primer plano.
+        Brain.init(applicationContext)
+        Brain.ensureNow()
+        if (mode == Mode.NONE && !Brain.running()) {
             return@withContext if (runAttemptCount < 10) Result.retry() else Result.success()
         }
-        A11y.enableWithShell(applicationContext, mode)
         Result.success()
     }
 }
@@ -144,6 +148,7 @@ class BootReceiver : BroadcastReceiver() {
                 Repo.init(context)
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.cleanup(context)
                 Keeper.schedule(context)
+                Brain.ensure(context)
                 Keeper.reviveSoon(context)
             }
         }

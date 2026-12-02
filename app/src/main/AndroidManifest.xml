@@ -9,6 +9,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Servicio en primer plano: los gestos andan sin el servicio de accesibilidad (como GMD) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- "App anterior" sin accesibilidad: GestuBernS se da este permiso sola con root/Shizuku -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Disparar tareas de Tasker (hay que activar "Permitir acceso externo" en Tasker) -->
     <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
 
@@ -60,6 +67,16 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service" />
+        </service>
+
+        <!-- Motor sin accesibilidad (root/Shizuku), con notificación fija -->
+        <service
+            android:name=".service.EngineService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Lee los toques de la pantalla con root o Shizuku para reconocer gestos multitáctiles en todo el sistema" />
         </service>
 
         <receiver

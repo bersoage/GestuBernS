@@ -38,8 +38,10 @@ import app.gestuberns.core.Mode
 import app.gestuberns.core.Repo
 import app.gestuberns.core.Shell
 import app.gestuberns.service.A11y
+import app.gestuberns.service.EngineService
+import app.gestuberns.service.ServiceMode
 import app.gestuberns.service.Engine
-import app.gestuberns.service.GestuService
+import app.gestuberns.service.Brain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,6 +62,7 @@ fun HomeScreen() {
     var shizukuRunning by remember { mutableStateOf(false) }
     var a11yOn by remember { mutableStateOf(A11y.isEnabled(ctx)) }
     var a11yRunning by remember { mutableStateOf(A11y.isRunning()) }
+    var fgsRunning by remember { mutableStateOf(EngineService.instance != null) }
     var refresh by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     var showRestore by remember { mutableStateOf(Repo.firstRun) }
@@ -70,6 +73,7 @@ fun HomeScreen() {
             shizukuRunning = Shell.shizukuRunning()
             a11yOn = A11y.isEnabled(ctx)
             a11yRunning = A11y.isRunning()
+            fgsRunning = EngineService.instance != null
             delay(2500)
         }
     }
@@ -145,37 +149,62 @@ fun HomeScreen() {
                             message = "Pidiendo root… (aceptá el cartel de Magisk / KernelSU)"
                             val ok = withContext(Dispatchers.IO) { Shell.hasRoot(force = true) }
                             message = if (ok) "¡Root concedido!" else "No hay root (o lo negaste)."
-                            if (ok) GestuService.instance?.restartEngine()
+                            if (ok) Brain.restartEngine()
                             refresh++
                         }
                     }) { Text("Pedir root") }
                 }
             }
 
-            // 2. Servicio de accesibilidad
+            // 2. Servicio (con o sin accesibilidad)
+            val sm = s.serviceMode
+            val viaA11y = a11yRunning && sm != ServiceMode.NO_A11Y
             when {
-                a11yOn && a11yRunning -> StatusLine(Tone.OK, "Servicio activo")
-                a11yOn -> StatusLine(Tone.WARN, "Servicio tildado pero caído", "HyperOS lo frenó. Tocá «Activar» para levantarlo de nuevo.")
-                else -> StatusLine(Tone.WARN, "Servicio apagado", "Sin el servicio de accesibilidad no se pueden ejecutar las acciones.")
+                !s.enabled -> Unit
+                viaA11y && mode == Mode.NONE -> StatusLine(
+                    Tone.OK, "Servicio de accesibilidad activo",
+                    "Sin root ni Shizuku solo andan los gestos de 1 dedo desde los bordes (tiras invisibles).",
+                )
+                viaA11y -> StatusLine(Tone.OK, "Servicio de accesibilidad activo")
+                fgsRunning -> StatusLine(
+                    Tone.OK, "Servicio activo, sin accesibilidad (como GMD)",
+                    "La notificación fija lo mantiene vivo. La podés silenciar u ocultar desde los ajustes de notificaciones.",
+                )
+                else -> StatusLine(
+                    Tone.WARN, "Servicio apagado",
+                    when {
+                        mode != Mode.NONE && sm != ServiceMode.A11Y -> "Tocá «Arrancar» para prenderlo sin accesibilidad."
+                        a11yOn -> "El servicio de accesibilidad está tildado pero HyperOS lo frenó."
+                        else -> "Sin root ni Shizuku hace falta el servicio de accesibilidad (solo gestos desde los bordes)."
+                    },
+                )
             }
-            if (!(a11yOn && a11yRunning)) {
+            if (s.enabled && !viaA11y && !fgsRunning) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        scope.launch {
-                            val ok = mode != Mode.NONE && withContext(Dispatchers.IO) { A11y.enableWithShell(ctx, mode) }
-                            if (!ok) {
-                                message = "Buscá «GestuBernS · gestos» y prendelo. Si Android no te deja, tocá «Info de la app» → ⋮ → «Permitir ajustes restringidos»."
-                                A11y.openSettings(ctx)
-                            } else message = "Servicio activado con ${mode.label}"
-                            refresh++
-                        }
-                    }) { Text("Activar") }
+                    if (mode != Mode.NONE && sm != ServiceMode.A11Y) {
+                        Button(onClick = { Brain.ensure(ctx); message = "Arrancando el servicio…"; refresh++ }) { Text("Arrancar") }
+                    }
+                    if (sm != ServiceMode.NO_A11Y) {
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                val ok = mode != Mode.NONE && withContext(Dispatchers.IO) { A11y.enableWithShell(ctx, mode) }
+                                if (!ok) {
+                                    message = "Buscá «GestuBernS · gestos» y prendelo. Si Android no te deja, tocá «Info de la app» → ⋮ → «Permitir ajustes restringidos»."
+                                    A11y.openSettings(ctx)
+                                } else message = "Servicio de accesibilidad activado con ${mode.label}"
+                                refresh++
+                            }
+                        }) { Text("Usar accesibilidad") }
+                    }
                     OutlinedButton(onClick = { HyperOs.appInfo(ctx) }) { Text("Info de la app") }
                 }
             }
+            if (s.enabled && fgsRunning && !a11yRunning && sm == ServiceMode.AUTO) {
+                Hint("Opcional: con el servicio de accesibilidad las acciones son un toque más rápidas y no hace falta la notificación fija.")
+            }
 
             // 3. Motor de toques
-            if (s.enabled && a11yRunning) {
+            if (s.enabled && (viaA11y || fgsRunning) && mode != Mode.NONE) {
                 StatusLine(
                     when { engine.listening -> Tone.OK; engine.error -> Tone.WARN; else -> Tone.INFO },
                     engine.state,
