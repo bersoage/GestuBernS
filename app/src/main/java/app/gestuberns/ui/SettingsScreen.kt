@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -215,17 +216,18 @@ fun SettingsScreen() {
         }
 
         SectionCard("Acerca de") {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                AppLogo(112.dp)
-                Spacer(Modifier.height(12.dp))
-                Text("GestuBernS", fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                Text("Versión ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Creada por Bernardo Soage", modifier = Modifier.padding(top = 8.dp))
-                Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
-                Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
-                TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }) { Text("Ver el proyecto en GitHub") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AppLogo(96.dp)
+                Spacer(Modifier.width(18.dp))
+                Column {
+                    Text("GestuBernS", fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text("Versión ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Creada por Bernardo Soage", modifier = Modifier.padding(top = 8.dp))
+                    Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
+            Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
+            TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }) { Text("Ver el proyecto en GitHub") }
         }
     }
 
