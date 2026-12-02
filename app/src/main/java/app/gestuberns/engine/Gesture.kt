@@ -16,6 +16,7 @@ enum class Kind(val label: String, val symbol: String) {
     ROTATE_CCW("Girar en sentido antihorario", "↺"),
     TAP("Toque", "•"),
     DOUBLE_TAP("Doble toque", "••"),
+    TRIPLE_TAP("Triple toque", "•••"),
     LONG_PRESS("Mantener apretado", "◉");
 
     val isDiagonal get() = this == UP_LEFT || this == UP_RIGHT || this == DOWN_LEFT || this == DOWN_RIGHT

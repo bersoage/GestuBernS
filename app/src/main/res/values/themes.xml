@@ -5,6 +5,18 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/gestu_night</item>
     </style>
+    <!-- Launchpad flotante: ventana transparente encima de todo -->
+    <style name="Theme.Gestu.Launchpad" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
     <color name="gestu_night">#0C1830</color>
     <color name="gestu_bg">#14264A</color>
     <color name="gestu_accent">#3FD0F5</color>

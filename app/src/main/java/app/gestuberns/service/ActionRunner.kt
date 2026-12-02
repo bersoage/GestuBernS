@@ -123,6 +123,25 @@ class ActionRunner(private val svc: Context) {
             ActionType.SHELL -> spec.arg.takeIf { it.isNotBlank() }?.let { shell(it, showErrors = true) }
             ActionType.TASKER -> tasker(spec.arg)
 
+            ActionType.OPEN_URL -> {
+                val url = spec.arg.trim().let { if (it.contains("://")) it else "https://$it" }
+                startIntent(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            }
+            ActionType.WEB_SEARCH -> {
+                val i = if (spec.arg.isBlank()) Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, "")
+                else Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(spec.arg)))
+                startIntent(i)
+            }
+            ActionType.LAUNCHPAD -> {
+                val i = Intent().setClassName(svc.packageName, "app.gestuberns.ui.LaunchpadActivity")
+                    .putExtra("id", spec.arg)
+                startIntent(i)
+            }
+            ActionType.SHORTCUT -> {
+                val i = runCatching { Intent.parseUri(spec.arg, Intent.URI_INTENT_SCHEME) }.getOrNull()
+                if (i == null) Brain.toast("El acceso directo está roto") else startIntent(i)
+            }
+
             ActionType.PAUSE_GESTURES -> {
                 val paused = !Repo.settings.paused
                 Repo.updateSettings(backup = false) { it.copy(paused = paused) }
@@ -173,6 +192,23 @@ class ActionRunner(private val svc: Context) {
             return
         }
         runCatching { svc.startActivity(i) }.onFailure { Brain.toast("No pude abrir la app") }
+    }
+
+    /**
+     * Abre cualquier pantalla: con accesibilidad directo; si no, con `am start` por root/Shizuku;
+     * y como última opción, a lo bruto (Android puede bloquearlo desde segundo plano).
+     */
+    private fun startIntent(intent: Intent) {
+        val i = Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val a = Brain.a11y
+        if (a != null && runCatching { a.startActivity(i); true }.getOrDefault(false)) return
+        bg.execute {
+            val mode = Shell.detect()
+            val ok = mode != Mode.NONE && Shell.run(mode, "am start ${Shell.quote(i.toUri(Intent.URI_INTENT_SCHEME))}").ok
+            if (!ok && !runCatching { svc.startActivity(i); true }.getOrDefault(false)) {
+                Brain.toast("No pude abrirlo: activá el servicio de accesibilidad o root/Shizuku")
+            }
+        }
     }
 
     private fun media(code: Int) {

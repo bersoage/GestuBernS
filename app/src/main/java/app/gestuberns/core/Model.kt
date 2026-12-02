@@ -10,6 +10,8 @@ data class ActionSpec(
     val arg: String = "",
     /** Texto para mostrar (por ejemplo, el nombre de la app), así no hay que buscarlo cada vez. */
     val label: String = "",
+    /** Ícono guardado (PNG en la carpeta de la app), por ejemplo el de un acceso directo. */
+    val icon: String = "",
 )
 
 @Serializable
@@ -45,7 +47,7 @@ data class AppSettings(
 
     // ---- Aviso ----
     /** 0 = sin vibración, 100 = fuerte. */
-    val vibration: Int = 50,
+    val vibration: Int = 70,
     val showToast: Boolean = true,
 
     // ---- Servicio ----
@@ -155,7 +157,14 @@ data class Config(
     val items: List<GestureDef> = Defaults.items,
     /** Formato viejo (beta 1): "dedos:TIPO" → acción. Se migra a [items] al cargar. */
     val gestures: Map<String, ActionSpec> = emptyMap(),
+    /** Launchpads flotantes. */
+    val launchpads: List<Launchpad> = listOf(Launchpad(id = "lp1", name = "Launchpad 1")),
+    /** Carpetas: se pueden usar en varios launchpads. */
+    val folders: List<Folder> = emptyList(),
 ) {
+    fun launchpad(id: String): Launchpad? = launchpads.firstOrNull { it.id == id }
+    fun folder(id: String): Folder? = folders.firstOrNull { it.id == id }
+
     fun migrated(): Config =
         if (version < 2 && gestures.isNotEmpty()) copy(
             version = 3,
@@ -166,6 +175,77 @@ data class Config(
             gestures = emptyMap(),
         ) else copy(version = 3, gestures = emptyMap())
 }
+
+// ---------------- Launchpad ----------------
+
+object LpKind {
+    /** Una acción, app o acceso directo ([LpItem.action]). */
+    const val ACTION = "ACTION"
+    /** Una carpeta ([LpItem.folderId]). */
+    const val FOLDER = "FOLDER"
+    /** Corta la grilla y empieza una sección nueva; [LpItem.label] es su título. */
+    const val NEWLINE = "NEWLINE"
+}
+
+@Serializable
+data class LpItem(
+    val id: String = newId(),
+    val kind: String = LpKind.ACTION,
+    val action: ActionSpec = ActionSpec(),
+    val folderId: String = "",
+    /** Nombre propio (vacío = el de la acción/carpeta). En una "nueva línea", el título de la sección. */
+    val label: String = "",
+    /** Ícono propio (PNG en la carpeta de la app); vacío = el de siempre. */
+    val icon: String = "",
+)
+
+@Serializable
+data class Folder(
+    val id: String = newId(),
+    val name: String = "Carpeta",
+    val items: List<LpItem> = emptyList(),
+    val icon: String = "",
+)
+
+/** Dónde aparece el launchpad en la pantalla. */
+enum class LpPosition(val label: String) {
+    CENTER("Centro"), TOP("Arriba"), BOTTOM("Abajo"), LEFT("Izquierda"), RIGHT("Derecha"),
+    TOP_LEFT("Arriba a la izquierda"), TOP_RIGHT("Arriba a la derecha"),
+    BOTTOM_LEFT("Abajo a la izquierda"), BOTTOM_RIGHT("Abajo a la derecha");
+
+    companion object {
+        fun of(name: String) = entries.firstOrNull { it.name == name } ?: CENTER
+    }
+}
+
+@Serializable
+data class Launchpad(
+    val id: String = newId(),
+    val name: String = "Launchpad",
+    val items: List<LpItem> = emptyList(),
+    /** Apps recientes arriba (0 = sin esa fila). */
+    val recents: Int = 5,
+    val showLabels: Boolean = true,
+    val position: String = LpPosition.CENTER.name,
+    val columns: Int = 5,
+    /** Filas visibles: si hay más, se desplaza. */
+    val rows: Int = 5,
+    /** Ancho de la ventana, en % del ancho de la pantalla. */
+    val widthPct: Int = 90,
+    val iconSize: Int = 48,
+    val labelSize: Int = 12,
+    val spacing: Int = 8,
+    val padding: Int = 14,
+    val corner: Int = 24,
+    /** Color de fondo ARGB (sin la transparencia, que va aparte). */
+    val bgColor: Long = 0xFFF2F2F2,
+    /** Opacidad del fondo, 0..100. */
+    val bgOpacity: Int = 88,
+    val textColor: Long = 0xFF222222,
+    val animation: Boolean = true,
+    /** Oscurecer lo que queda atrás. */
+    val dim: Boolean = true,
+)
 
 object Defaults {
     private fun a(t: ActionType) = ActionSpec(t.name)

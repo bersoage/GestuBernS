@@ -3,6 +3,7 @@ package app.gestuberns.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TouchApp
@@ -20,12 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
 @Composable
-fun Root(openUpdates: Boolean) {
-    var tab by rememberSaveable { mutableIntStateOf(if (openUpdates) 2 else 0) }
+fun Root(startTab: Int) {
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
     val tabs = listOf(
         Triple("Gestos", Icons.Filled.TouchApp, 0),
-        Triple("Estado", Icons.Filled.MonitorHeart, 1),
-        Triple("Ajustes", Icons.Filled.Settings, 2),
+        Triple("Launchpad", Icons.Filled.Apps, 1),
+        Triple("Estado", Icons.Filled.MonitorHeart, 2),
+        Triple("Ajustes", Icons.Filled.Settings, 3),
     )
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -44,8 +46,9 @@ fun Root(openUpdates: Boolean) {
     ) { pad ->
         Box(Modifier.padding(pad)) {
             when (tab) {
-                0 -> GesturesScreen(onOpenStatus = { tab = 1 })
-                1 -> HomeScreen()
+                0 -> GesturesScreen(onOpenStatus = { tab = 2 })
+                1 -> LaunchpadScreen()
+                2 -> HomeScreen()
                 else -> SettingsScreen()
             }
         }

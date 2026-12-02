@@ -18,6 +18,11 @@ import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        /** Pestaña a abrir (0 gestos, 1 launchpad, 2 estado, 3 ajustes). */
+        const val EXTRA_TAB = "tab"
+    }
+
     private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, result ->
         if (result == PackageManager.PERMISSION_GRANTED) Brain.restartEngine()
     }
@@ -36,7 +41,8 @@ class MainActivity : ComponentActivity() {
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         val openUpdates = intent?.getBooleanExtra(Notifier.EXTRA_OPEN_UPDATE, false) == true
-        setContent { GestuTheme { Root(openUpdates) } }
+        val tab = if (openUpdates) 3 else intent?.getIntExtra(EXTRA_TAB, 0) ?: 0
+        setContent { GestuTheme { Root(tab) } }
     }
 
     override fun onResume() {

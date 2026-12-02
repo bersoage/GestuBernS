@@ -133,8 +133,8 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                     leadingContent = { GestureBadge(g.fingers, k, g.enabled) },
                     headlineContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (ActionType.of(g.action.type) == ActionType.LAUNCH_APP) {
-                                AppIcon(g.action.arg, size = 22)
+                            if (ActionType.of(g.action.type) != ActionType.NONE) {
+                                ActionIcon(g.action, 22.dp)
                                 Text("  ")
                             }
                             Text(

@@ -76,6 +76,28 @@ object Repo {
         c.copy(items = c.items.map { if (it.id == id) it.copy(enabled = enabled) else it })
     }
 
+    // ---------------- Launchpads y carpetas ----------------
+
+    fun saveLaunchpad(lp: Launchpad) = update { c ->
+        val i = c.launchpads.indexOfFirst { it.id == lp.id }
+        c.copy(launchpads = if (i >= 0) c.launchpads.toMutableList().also { it[i] = lp } else c.launchpads + lp)
+    }
+
+    fun deleteLaunchpad(id: String) = update { c -> c.copy(launchpads = c.launchpads.filterNot { it.id == id }) }
+
+    fun saveFolder(f: Folder) = update { c ->
+        val i = c.folders.indexOfFirst { it.id == f.id }
+        c.copy(folders = if (i >= 0) c.folders.toMutableList().also { it[i] = f } else c.folders + f)
+    }
+
+    /** Borra la carpeta y la saca de todos los launchpads. */
+    fun deleteFolder(id: String) = update { c ->
+        c.copy(
+            folders = c.folders.filterNot { it.id == id },
+            launchpads = c.launchpads.map { lp -> lp.copy(items = lp.items.filterNot { it.kind == LpKind.FOLDER && it.folderId == id }) },
+        )
+    }
+
     @Synchronized
     private fun save(c: Config) {
         runCatching {

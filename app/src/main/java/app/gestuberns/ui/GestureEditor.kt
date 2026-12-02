@@ -78,7 +78,7 @@ import app.gestuberns.core.describe
 import app.gestuberns.engine.Gesture
 import app.gestuberns.engine.Kind
 
-private enum class Sub { MAIN, ACTION_MENU, ACTION_LIST, APPS, TEXT, KIND, PER_APP, PER_APP_PICK }
+private enum class Sub { MAIN, CHOOSER, KIND, PER_APP, PER_APP_PICK }
 
 private enum class Pop { NONE, FINGERS, AREA, PLACES, CONDITION, OPTIONS, DELETE, DISCARD }
 
@@ -100,7 +100,7 @@ fun GestureEditor(
     var warning by remember { mutableStateOf<String?>(null) }
     /** null = acción principal; si no, paquete de la app a la que se le elige acción propia. */
     var target by remember { mutableStateOf<String?>(null) }
-    var textType by remember { mutableStateOf(ActionType.SHELL) }
+    val chooser = remember { ChooserState() }
 
     val currentTargetAction: ActionSpec? = target?.let { d.perApp[it] } ?: d.action.takeIf { target == null }
 
@@ -113,8 +113,7 @@ fun GestureEditor(
     fun back() {
         when (sub) {
             Sub.MAIN -> if (d != initial) pop = Pop.DISCARD else onDismiss()
-            Sub.ACTION_MENU -> sub = if (target == null) Sub.MAIN else Sub.PER_APP
-            Sub.ACTION_LIST, Sub.APPS, Sub.TEXT -> sub = Sub.ACTION_MENU
+            Sub.CHOOSER -> if (!chooser.back()) sub = if (target == null) Sub.MAIN else Sub.PER_APP
             Sub.KIND, Sub.PER_APP -> sub = Sub.MAIN
             Sub.PER_APP_PICK -> sub = Sub.PER_APP
         }
@@ -144,9 +143,8 @@ fun GestureEditor(
                     Text(
                         when (sub) {
                             Sub.MAIN -> if (isNew) "Nuevo gesto" else "Editar gesto"
-                            Sub.ACTION_MENU, Sub.ACTION_LIST, Sub.TEXT ->
-                                if (target == null) "Seleccionar acción" else "Acción en ${appLabel(ctx, target!!)}"
-                            Sub.APPS -> "Seleccionar aplicación"
+                            Sub.CHOOSER ->
+                                if (target == null) chooser.title() else "Acción en ${appLabel(ctx, target!!)}"
                             Sub.KIND -> "Movimiento"
                             Sub.PER_APP -> "Acciones por aplicación"
                             Sub.PER_APP_PICK -> "Agregar aplicación"
@@ -178,36 +176,23 @@ fun GestureEditor(
                     Sub.MAIN -> MainPage(
                         d = d, advanced = advanced, onAdvanced = { advanced = it },
                         onChange = { d = it },
-                        onAction = { target = null; sub = Sub.ACTION_MENU },
+                        onAction = { target = null; chooser.step = ChooserState.Step.MENU; sub = Sub.CHOOSER },
                         onPerApp = { sub = Sub.PER_APP },
                         onKind = { sub = Sub.KIND },
                         onPop = { pop = it },
                     )
-                    Sub.ACTION_MENU -> ActionMenu(
-                        perApp = target != null,
-                        onAction = { sub = Sub.ACTION_LIST },
-                        onApp = { sub = Sub.APPS },
-                        onNone = { setAction(ActionSpec()) },
-                    )
-                    Sub.ACTION_LIST -> ActionList(currentTargetAction) { type ->
-                        when (type.arg) {
-                            ArgKind.NONE -> setAction(ActionSpec(type.name))
-                            ArgKind.APP -> sub = Sub.APPS
-                            else -> { textType = type; sub = Sub.TEXT }
-                        }
-                    }
-                    Sub.APPS -> AppList { pkg, label -> setAction(ActionSpec(ActionType.LAUNCH_APP.name, pkg, label)) }
-                    Sub.TEXT -> TextArg(textType, currentTargetAction?.takeIf { it.type == textType.name }?.arg ?: "") { v ->
-                        setAction(ActionSpec(textType.name, v, v))
-                    }
+                    Sub.CHOOSER -> ActionChooser(
+                        chooser, currentTargetAction,
+                        noneLabel = if (target != null) "<ninguno> — desactivar el gesto en esta app" else "<ninguno>",
+                    ) { spec -> setAction(spec) }
                     Sub.KIND -> KindGrid(d.fingers, d.kindOrNull) { d = d.copy(kind = it.name); sub = Sub.MAIN }
                     Sub.PER_APP -> PerAppPage(
                         d = d,
-                        onEdit = { pkg -> target = pkg; sub = Sub.ACTION_MENU },
+                        onEdit = { pkg -> target = pkg; chooser.step = ChooserState.Step.MENU; sub = Sub.CHOOSER },
                         onRemove = { pkg -> d = d.copy(perApp = d.perApp - pkg) },
                         onAdd = { sub = Sub.PER_APP_PICK },
                     )
-                    Sub.PER_APP_PICK -> AppList { pkg, _ -> target = pkg; sub = Sub.ACTION_MENU }
+                    Sub.PER_APP_PICK -> AppList { pkg, _ -> target = pkg; chooser.step = ChooserState.Step.MENU; sub = Sub.CHOOSER }
                 }
             }
         }
@@ -354,13 +339,7 @@ private fun MainPage(
                 Modifier.fillMaxWidth().clickable(onClick = onAction).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    when (type) {
-                        ActionType.LAUNCH_APP -> AppIcon(d.action.arg)
-                        ActionType.NONE -> Icon(Icons.Filled.Widgets, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        else -> Icon(Icons.Filled.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
+                ActionIcon(d.action, 40.dp, tint = if (type == ActionType.NONE) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(14.dp))
                 Text(
                     if (type == ActionType.NONE) "Seleccionar acción" else d.action.describe(),
@@ -490,33 +469,6 @@ private fun EditorRow(title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
-// ---------------- Seleccionar acción (Acción / Aplicación / ninguno) ----------------
-
-@Composable
-private fun ActionMenu(perApp: Boolean, onAction: () -> Unit, onApp: () -> Unit, onNone: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Hint("Todas las acciones y apps son gratis: sin límite de espacios.")
-        ListItem(
-            modifier = Modifier.clickable(onClick = onAction),
-            leadingContent = { Icon(Icons.Filled.Bolt, contentDescription = null) },
-            headlineContent = { Text("Acción") },
-            supportingContent = { Text("Atrás, inicio, recientes, captura, linterna, WiFi, comandos, Tasker…") },
-            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        )
-        ListItem(
-            modifier = Modifier.clickable(onClick = onApp),
-            leadingContent = { Icon(Icons.Filled.Apps, contentDescription = null) },
-            headlineContent = { Text("Aplicación") },
-            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        )
-        ListItem(
-            modifier = Modifier.clickable(onClick = onNone),
-            leadingContent = { Icon(Icons.Filled.Close, contentDescription = null) },
-            headlineContent = { Text(if (perApp) "<ninguno> — desactivar el gesto en esta app" else "<ninguno>") },
-        )
-    }
-}
-
 // ---------------- Movimiento ----------------
 
 @Composable
@@ -541,8 +493,8 @@ private fun KindGrid(fingers: Int, selected: Kind?, onPick: (Kind) -> Unit) {
                     Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(k.symbol, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(4.dp))
+                    GestureGlyph(k, size = 44.dp)
+                    Spacer(Modifier.height(6.dp))
                     Text(k.label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
                     Text("$fingers dedos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

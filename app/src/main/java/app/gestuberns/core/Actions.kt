@@ -1,7 +1,7 @@
 package app.gestuberns.core
 
 /** Qué dato extra necesita una acción. */
-enum class ArgKind { NONE, APP, COMMAND, TASKER, KEYCODE }
+enum class ArgKind { NONE, APP, COMMAND, TASKER, KEYCODE, LAUNCHPAD, SHORTCUT, URL, SEARCH }
 
 /**
  * Todas las acciones que se le pueden asignar a un gesto.
@@ -47,6 +47,12 @@ enum class ActionType(
     SHELL("Comando de shell…", "Avanzado", shell = true, arg = ArgKind.COMMAND),
     TASKER("Tarea de Tasker…", "Avanzado", arg = ArgKind.TASKER),
 
+    OPEN_URL("Abrir página web…", "Navegador", arg = ArgKind.URL),
+    WEB_SEARCH("Buscar en la web…", "Navegador", arg = ArgKind.SEARCH),
+
+    LAUNCHPAD("Abrir launchpad…", "Launchpad", arg = ArgKind.LAUNCHPAD),
+    SHORTCUT("Acceso directo…", "Launchpad", arg = ArgKind.SHORTCUT),
+
     PAUSE_GESTURES("Pausar / reanudar gestos", "GestuBernS"),
     OPEN_GESTUBERNS("Abrir GestuBernS", "GestuBernS");
 
@@ -65,5 +71,9 @@ fun ActionSpec.describe(): String {
         ArgKind.COMMAND -> "Shell: ${label.ifBlank { arg }}"
         ArgKind.TASKER -> "Tasker: $arg"
         ArgKind.KEYCODE -> "Tecla ${label.ifBlank { arg }}"
+        ArgKind.LAUNCHPAD -> label.ifBlank { "Launchpad" }
+        ArgKind.SHORTCUT -> label.ifBlank { "Acceso directo" }
+        ArgKind.URL -> label.ifBlank { arg }
+        ArgKind.SEARCH -> if (arg.isBlank()) "Buscar en la web" else "Buscar: $arg"
     }
 }

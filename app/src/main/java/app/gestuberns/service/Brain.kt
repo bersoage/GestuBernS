@@ -73,8 +73,10 @@ object Brain {
 
     @Volatile private var defs: List<GestureDef> = emptyList()
     private var handledKey = ""
-    private var pendingTap: Runnable? = null
-    private var pendingTapFingers = 0
+    // Toques seguidos (doble / triple toque)
+    private var tapRun: Runnable? = null
+    private var tapFingers = 0
+    private var tapCount = 0
 
     // ---- Qué app está abierta ----
     @Volatile var foregroundPkg = ""; private set
@@ -255,23 +257,34 @@ object Brain {
         Engine.lastGesture.value = g.describe()
         if (key == handledKey) return
 
-        // Toque simple: si hay "doble toque" con los mismos dedos, esperamos a ver si llega el segundo.
-        if (g.kind == Kind.TAP && defs.any { it.enabled && it.fingers == g.fingers && it.kind == Kind.DOUBLE_TAP.name }) {
-            val pending = pendingTap
-            if (pending != null && pendingTapFingers == g.fingers) {
-                handler.removeCallbacks(pending); pendingTap = null
-                val d = g.copy(kind = Kind.DOUBLE_TAP)
-                Engine.lastGesture.value = d.describe()
-                find(d, s)?.let { execute(d, it.first, it.second, s) }
-            } else {
-                pending?.let { handler.removeCallbacks(it) }
-                val r = Runnable { pendingTap = null; find(g, Repo.settings)?.let { execute(g, it.first, it.second, Repo.settings) } }
-                pendingTap = r; pendingTapFingers = g.fingers
+        // Toques: si hay doble o triple toque con los mismos dedos, esperamos a ver si llegan más.
+        if (g.kind == Kind.TAP) {
+            fun has(k: Kind) = defs.any { it.enabled && it.fingers == g.fingers && it.kind == k.name }
+            val maxTaps = when { has(Kind.TRIPLE_TAP) -> 3; has(Kind.DOUBLE_TAP) -> 2; else -> 1 }
+            if (maxTaps > 1) {
+                val pending = tapRun
+                if (pending != null && tapFingers == g.fingers) {
+                    handler.removeCallbacks(pending); tapCount++
+                } else {
+                    pending?.let { handler.removeCallbacks(it) }
+                    tapCount = 1; tapFingers = g.fingers
+                }
+                if (tapCount >= maxTaps) { tapRun = null; fireTaps(g, tapCount); return }
+                val n = tapCount
+                val r = Runnable { tapRun = null; fireTaps(g, n) }
+                tapRun = r
                 handler.postDelayed(r, DOUBLE_TAP_MS)
+                return
             }
-            return
         }
         find(g, s)?.let { execute(g, it.first, it.second, s) }
+    }
+
+    private fun fireTaps(g: Gesture, n: Int) {
+        val d = g.copy(kind = when (n) { 1 -> Kind.TAP; 2 -> Kind.DOUBLE_TAP; else -> Kind.TRIPLE_TAP })
+        Engine.lastGesture.value = d.describe()
+        val s = Repo.settings
+        find(d, s)?.let { execute(d, it.first, it.second, s) }
     }
 
     private fun execute(g: Gesture, def: GestureDef, spec: ActionSpec, s: AppSettings) {
@@ -290,14 +303,23 @@ object Brain {
         main.post { Toast.makeText(app, text, Toast.LENGTH_SHORT).show() }
     }
 
-    private fun vibrate(strength: Int) = runCatching {
+    fun vibrate(strength: Int = Repo.settings.vibration) = runCatching {
         val v: Vibrator = if (Build.VERSION.SDK_INT >= 31) {
             app.getSystemService(VibratorManager::class.java).defaultVibrator
         } else {
             @Suppress("DEPRECATION") app.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
         val amp = (strength * 255 / 100).coerceIn(1, 255)
-        v.vibrate(VibrationEffect.createOneShot(28, amp))
+        val effect = if (v.hasAmplitudeControl()) VibrationEffect.createOneShot(40, amp)
+        else VibrationEffect.createOneShot((15 + strength / 2).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            // "Accesibilidad": no se silencia aunque esté apagada la vibración al tocar.
+            v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ACCESSIBILITY))
+        } else {
+            @Suppress("DEPRECATION")
+            v.vibrate(effect, android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY).build())
+        }
     }
 
     private fun locked(): Boolean = runCatching {
@@ -313,7 +335,8 @@ object Brain {
     /** La accesibilidad avisa cada vez que cambia la ventana. */
     fun onForeground(pkg: String) {
         if (pkg in launchers) { foregroundPkg = pkg; return }
-        if (!isLaunchable(pkg)) return
+        if (pkg == app.packageName || !isLaunchable(pkg)) return
+        synchronized(mru) { mru.remove(pkg); mru.add(0, pkg); if (mru.size > 20) mru.removeAt(mru.lastIndex) }
         foregroundPkg = pkg
         if (pkg != currentApp) {
             if (currentApp.isNotEmpty()) previousApp = currentApp
@@ -326,6 +349,52 @@ object Brain {
     }
 
     fun isLauncher(pkg: String) = pkg in launchers
+
+    /** Últimas apps abiertas (de la accesibilidad, mientras corre). */
+    private val mru = ArrayList<String>()
+
+    /** Ejecuta una acción (por ejemplo, desde el launchpad), con un pequeño retraso opcional. */
+    fun runAction(spec: ActionSpec, delayMs: Long = 0) {
+        handler.postDelayed({ actions.run(spec) }, delayMs)
+    }
+
+    /** ¿GestuBernS puede leer las estadísticas de uso (para las apps recientes)? */
+    fun hasUsageAccess(): Boolean = runCatching {
+        val ops = app.getSystemService(android.app.AppOpsManager::class.java)
+        @Suppress("DEPRECATION")
+        ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), app.packageName) ==
+            android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+
+    /** Se da el permiso de estadísticas de uso con root/Shizuku. Bloquea: llamar fuera del hilo principal. */
+    fun grantUsageAccess(): Boolean {
+        val m = Shell.detect()
+        return m != Mode.NONE && Shell.run(m, "appops set ${app.packageName} GET_USAGE_STATS allow").ok
+    }
+
+    /** Las [n] apps usadas más recientemente (la más nueva primero), sin el launcher ni GestuBernS. */
+    fun recentApps(n: Int): List<String> {
+        if (n <= 0) return emptyList()
+        val fromUsage = runCatching {
+            val usm = app.getSystemService(UsageStatsManager::class.java)
+            val now = System.currentTimeMillis()
+            val ev = usm.queryEvents(now - 3 * 24 * 3600_000L, now)
+            val seq = ArrayList<String>()
+            val e = UsageEvents.Event()
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e)
+                @Suppress("DEPRECATION")
+                if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                    val p = e.packageName
+                    if (p in launchers || p == app.packageName || !isLaunchable(p)) continue
+                    seq.remove(p); seq.add(p)
+                }
+            }
+            seq.asReversed().take(n)
+        }.getOrDefault(emptyList())
+        if (fromUsage.isNotEmpty()) return fromUsage
+        return synchronized(mru) { mru.take(n) }
+    }
 
     /** La app a la que hay que volver con "app anterior". */
     fun previousAppTarget(): String? {

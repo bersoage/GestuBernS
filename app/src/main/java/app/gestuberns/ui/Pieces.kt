@@ -90,6 +90,12 @@ internal fun ActionList(current: ActionSpec?, onSelect: (ActionType) -> Unit) {
                 val selected = current?.type == type.name
                 ListItem(
                     modifier = Modifier.clickable { onSelect(type) },
+                    leadingContent = {
+                        Icon(
+                            actionVector(type), contentDescription = null,
+                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
                     headlineContent = {
                         Text(
                             type.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -167,6 +173,8 @@ internal fun TextArg(type: ActionType, initial: String, onDone: (String) -> Unit
         ArgKind.COMMAND -> "Comando" to "Se ejecuta con root o Shizuku. Ej: svc wifi enable · am start -a android.intent.action.VIEW -d https://google.com"
         ArgKind.TASKER -> "Nombre de la tarea" to "Tal cual se llama en Tasker. Activá en Tasker: Preferencias → Varios → «Permitir acceso externo»."
         ArgKind.KEYCODE -> "Tecla" to "Nombre o número de tecla de Android. Ej: KEYCODE_CAMERA, KEYCODE_SEARCH, 27"
+        ArgKind.URL -> "Dirección" to "Ej: www.lanacion.com.ar · https://maps.google.com"
+        ArgKind.SEARCH -> "Qué buscar (opcional)" to "Vacío = abre el buscador para escribir. Con texto = busca eso directo en Google."
         else -> "Valor" to ""
     }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -177,11 +185,11 @@ internal fun TextArg(type: ActionType, initial: String, onDone: (String) -> Unit
             modifier = Modifier.fillMaxWidth(),
         )
         Hint(hint)
-        Button(enabled = value.isNotBlank(), onClick = { onDone(value.trim()) }) { Text("Guardar") }
+        Button(enabled = value.isNotBlank() || type.arg == ArgKind.SEARCH, onClick = { onDone(value.trim()) }) { Text("Guardar") }
     }
 }
 
-/** El dibujito de un gesto: el símbolo del movimiento y la cantidad de dedos. */
+/** El dibujito de un gesto: el movimiento dibujado y la cantidad de dedos. */
 @Composable
 fun GestureBadge(fingers: Int, kind: Kind?, active: Boolean = true) {
     val bg = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest
@@ -191,10 +199,10 @@ fun GestureBadge(fingers: Int, kind: Kind?, active: Boolean = true) {
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(kind?.symbol ?: "?", style = MaterialTheme.typography.headlineSmall, color = fg)
+        GestureGlyph(kind, size = 38.dp, line = fg, dot = if (active) MaterialTheme.colorScheme.primary else fg)
         Text(
             "$fingers", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = fg,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 2.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 1.dp),
         )
     }
 }

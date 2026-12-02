@@ -101,7 +101,7 @@ fun currentStyle(s: AppSettings): String =
     if (s.background == "AUTO") (if (isSystemInDarkTheme()) s.darkStyle else "LIGHT") else s.background
 
 @Composable
-fun GestuTheme(content: @Composable () -> Unit) {
+fun GestuTheme(opaque: Boolean = true, content: @Composable () -> Unit) {
     val s = Repo.config.collectAsState().value.settings
     val style = currentStyle(s)
     val ctx = LocalContext.current
@@ -116,7 +116,7 @@ fun GestuTheme(content: @Composable () -> Unit) {
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
-            window.decorView.setBackgroundColor(colors.background.toArgb())
+            if (opaque) window.decorView.setBackgroundColor(colors.background.toArgb())
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = style == "LIGHT"
                 isAppearanceLightNavigationBars = style == "LIGHT"
