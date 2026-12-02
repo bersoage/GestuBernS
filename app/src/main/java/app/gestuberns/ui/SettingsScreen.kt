@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -217,17 +218,20 @@ fun SettingsScreen() {
 
         SectionCard("Acerca de") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AppLogo(96.dp)
-                Spacer(Modifier.width(18.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text("GestuBernS", fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     Text("Versión ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Creada por Bernardo Soage", modifier = Modifier.padding(top = 8.dp))
                     Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
+                    TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }, contentPadding = PaddingValues(0.dp)) {
+                        Text("Ver el proyecto en GitHub")
+                    }
                 }
+                Spacer(Modifier.width(14.dp))
+                AppLogo(120.dp)
             }
-            Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
-            TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }) { Text("Ver el proyecto en GitHub") }
         }
     }
 
