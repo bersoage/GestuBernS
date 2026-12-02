@@ -1,0 +1,79 @@
+name: Compilar beta
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ '**.md', 'docs/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Tests del motor de gestos
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:testReleaseUnitTest --console=plain 2>&1 | tee test.log
+
+      - name: Compilar APK
+        shell: bash
+        env:
+          BETA: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --console=plain 2>&1 | tee build.log
+
+      - name: Renombrar
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk GestuBernS-beta-${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk GestuBernS.apk
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta-${{ github.run_number }}
+          name: GestuBernS beta ${{ github.run_number }}
+          prerelease: false
+          make_latest: true
+          files: |
+            GestuBernS-beta-${{ github.run_number }}.apk
+            GestuBernS.apk
+          body: |
+            Beta de prueba. Bajá el .apk desde el celular e instalalo encima de la anterior
+            (o dejá que GestuBernS se actualice sola).
+            Commit: ${{ github.sha }}
+
+      # Si falla, se publica el registro de errores para poder revisarlo
+      - name: Resumir errores
+        if: failure()
+        shell: bash
+        run: |
+          touch test.log build.log
+          cat test.log build.log > todo.log
+          grep -E "^e: |error:|FAILED|FAILURE|What went wrong|expected:" -A3 todo.log > errores.txt || cp todo.log errores.txt
+
+      - name: Publicar registro de errores
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-log-${{ github.run_number }}
+          name: Error de compilación ${{ github.run_number }}
+          prerelease: true
+          files: |
+            errores.txt
+            todo.log

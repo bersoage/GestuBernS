@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Gestu" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/gestu_night</item>
+    </style>
+    <color name="gestu_night">#0C1830</color>
+    <color name="gestu_bg">#14264A</color>
+    <color name="gestu_accent">#3FD0F5</color>
+</resources>

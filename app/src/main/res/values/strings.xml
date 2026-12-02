@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GestuBernS</string>
+    <string name="service_label">GestuBernS · gestos</string>
+    <string name="service_description">Ejecuta las acciones de tus gestos multitáctiles (atrás, inicio, abrir apps, linterna…). Los toques los lee el motor con root o Shizuku; este servicio solo hace las acciones y mira qué app está abierta para «app anterior» y para pausar con el teclado. No guarda ni manda nada.</string>
+</resources>
