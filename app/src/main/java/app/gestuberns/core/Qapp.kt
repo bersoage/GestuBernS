@@ -31,12 +31,24 @@ object Qapp {
         }
     }.getOrNull()
 
-    /** Con root, lee los grupos directo de Q'App. Bloquea: llamar fuera del hilo principal. */
-    fun readWithRoot(): List<QGroup>? {
-        if (Shell.detect() != Mode.ROOT) return null
-        val r = Shell.run(Mode.ROOT, "cat /data/data/$PKG/files/config.json", 8000)
-        return if (r.ok) parseGroups(r.output) else null
+    /** Con root, lee los grupos directo de Q'App. Devuelve los grupos o, si falla, por qué. Bloquea. */
+    fun readWithRootDetailed(): Pair<List<QGroup>?, String> {
+        val mode = Shell.detect(forceRoot = true)
+        if (mode != Mode.ROOT) return null to "GestuBernS no tiene root (modo: ${mode.label}). Sin root, usá un backup de Q'App."
+        val path = Shell.run(Mode.ROOT, "pm path $PKG", 8000)
+        if (!path.output.contains("package:")) return null to "Q'App ($PKG) no está instalada en este usuario."
+        val r = Shell.run(
+            Mode.ROOT,
+            "f=\$(ls /data/user/0/$PKG/files/config.json /data/data/$PKG/files/config.json 2>/dev/null | head -1); " +
+                "[ -n \"\$f\" ] && cat \"\$f\" || echo NOFILE",
+            8000,
+        )
+        if (r.output.trim() == "NOFILE") return null to "Q'App está instalada pero todavía no guardó su configuración (abrila una vez y creá un grupo)."
+        val g = parseGroups(r.output) ?: return null to "No entendí la configuración de Q'App: ${r.output.take(80)}"
+        return g to ""
     }
+
+    fun readWithRoot(): List<QGroup>? = readWithRootDetailed().first
 
     /** Guarda los grupos (solo si cambiaron). */
     fun store(groups: List<QGroup>) {
@@ -45,7 +57,10 @@ object Qapp {
     }
 
     /** Actualiza con root, en silencio. true si pudo. */
-    fun syncWithRoot(): Boolean = readWithRoot()?.let { store(it); true } ?: false
+    fun syncWithRoot(): Boolean {
+        if (Shell.detect() != Mode.ROOT) return false
+        return readWithRoot()?.let { store(it); true } ?: false
+    }
 
     /** La ventanita del grupo en Q'App (la que descongela y abre las apps). */
     fun groupIntent(id: String): Intent = Intent(Intent.ACTION_VIEW)

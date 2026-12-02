@@ -14,7 +14,7 @@ object Partner {
     const val URL = "https://github.com/bersoage/QarentenApp/releases/latest"
 
     fun installed(ctx: Context): Boolean =
-        runCatching { ctx.packageManager.getLaunchIntentForPackage(PKG) != null }.getOrDefault(false)
+        runCatching { ctx.packageManager.getPackageInfo(PKG, 0); true }.getOrDefault(false)
 
     /** Abre Q'App si está instalada; si no, la página para bajarla. */
     fun open(ctx: Context) {

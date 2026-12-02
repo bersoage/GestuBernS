@@ -146,7 +146,9 @@ fun LaunchpadOverlay(
     var usageOk by remember { mutableStateOf(true) }
     val shown = remember { MutableTransitionState(!lp.animation) }.apply { targetState = true }
 
-    val qGroups = Repo.config.collectAsState().value.qappGroups
+    val allGroups = Repo.config.collectAsState().value.qappGroups
+    val qGroups = if (lp.qappGroupIds.isEmpty()) allGroups
+    else lp.qappGroupIds.mapNotNull { id -> allGroups.firstOrNull { it.id == id } }
     // Con root, los grupos de Q'App se actualizan solos cada vez que se abre el launchpad.
     LaunchedEffect(lp.qappRows) {
         if (lp.qappRows > 0 && !preview) withContext(Dispatchers.IO) { runCatching { app.gestuberns.core.Qapp.syncWithRoot() } }

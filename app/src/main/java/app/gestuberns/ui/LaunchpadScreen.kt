@@ -219,10 +219,9 @@ private fun QappGroupsCard() {
             Button(enabled = !busy, onClick = {
                 busy = true; message = "Leyendo Q'App con root…"
                 scope.launch {
-                    val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.gestuberns.core.Qapp.syncWithRoot() }
+                    val (g, why) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.gestuberns.core.Qapp.readWithRootDetailed() }
                     busy = false
-                    message = if (ok) "Listo: ${Repo.config.value.qappGroups.size} grupos importados." else
-                        "No pude leer Q'App con root (¿está instalada? ¿hay root?). Probá con un backup de Q'App."
+                    message = if (g != null) { app.gestuberns.core.Qapp.store(g); "Listo: ${g.size} grupos importados." } else why
                 }
             }) { Text(if (groups.isEmpty()) "Importar grupos" else "Actualizar") }
             OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Desde un backup de Q'App") }
@@ -252,6 +251,9 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
         title = d.name,
         onBack = { save(); onDismiss() },
         actions = {
+            TextButton(onClick = { save(); onDismiss() }) {
+                Icon(Icons.Filled.Check, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("Guardar")
+            }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -292,8 +294,33 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
                     SettingSlider("Filas visibles", "${d.rows}", d.rows.toFloat(), 1f..10f, steps = 8) { d = d.copy(rows = it.roundToInt()) }
                     Hint("Si hay más ítems que filas, se desplaza.")
                     SettingSlider("Apps recientes", if (d.recents == 0) "Sin fila" else "${d.recents}", d.recents.toFloat(), 0f..10f, steps = 9) { d = d.copy(recents = it.roundToInt()) }
-                    SettingSlider("Filas de grupos de Q'App (abajo)", if (d.qappRows == 0) "No mostrar" else "${d.qappRows}", d.qappRows.toFloat(), 0f..6f, steps = 5) { d = d.copy(qappRows = it.roundToInt()) }
-                    if (d.qappRows > 0 && Repo.config.value.qappGroups.isEmpty()) Hint("Primero importá los grupos de Q'App (en la pestaña Launchpad).")
+                }
+                SectionCard("Grupos de Q'App (abajo de todo)") {
+                    SettingSlider("Filas", if (d.qappRows == 0) "No mostrar" else "${d.qappRows}", d.qappRows.toFloat(), 0f..6f, steps = 5) { d = d.copy(qappRows = it.roundToInt()) }
+                    val all = Repo.config.value.qappGroups
+                    if (all.isEmpty()) Hint("Primero importá los grupos de Q'App (en la pestaña Launchpad).")
+                    else if (d.qappRows > 0) {
+                        Hint(if (d.qappGroupIds.isEmpty()) "Se muestran todos los grupos. Destildá los que no quieras en este launchpad." else "${d.qappGroupIds.size} de ${all.size} grupos en este launchpad.")
+                        all.forEach { g ->
+                            val on = d.qappGroupIds.isEmpty() || g.id in d.qappGroupIds
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    val cur = if (d.qappGroupIds.isEmpty()) all.map { it.id } else d.qappGroupIds
+                                    val next = if (on) cur - g.id else (cur + g.id)
+                                    // en el orden de Q'App; si quedan todos, se guarda vacío (= todos, incluso los nuevos)
+                                    val ordered = all.map { it.id }.filter { it in next }
+                                    d = d.copy(qappGroupIds = if (ordered.size == all.size) emptyList() else ordered)
+                                }.padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null)
+                                Spacer(Modifier.width(8.dp))
+                                QappGroupIcon(g, 32.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(g.name)
+                            }
+                        }
+                    }
                 }
                 SectionCard("Tamaño") {
                     SettingSlider("Ancho de la ventana", "${d.widthPct}%", d.widthPct.toFloat(), 40f..100f) { d = d.copy(widthPct = it.roundToInt()) }
@@ -317,7 +344,7 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
                     SettingSwitch("Animación al abrir", null, d.animation) { d = d.copy(animation = it) }
                 }
                 Button(onClick = { save(); openLaunchpad(ctx, d.id) }) { Text("Probar cómo queda") }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(120.dp))
             }
         }
     }
@@ -377,6 +404,9 @@ private fun FolderEditor(initial: Folder, onDismiss: () -> Unit) {
         title = f.name,
         onBack = { Repo.saveFolder(f); onDismiss() },
         actions = {
+            TextButton(onClick = { Repo.saveFolder(f); onDismiss() }) {
+                Icon(Icons.Filled.Check, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("Guardar")
+            }
             IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Borrar carpeta", tint = MaterialTheme.colorScheme.error) }
         },
     ) {
@@ -443,7 +473,7 @@ private fun ItemsEditor(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item { header() }

@@ -133,7 +133,7 @@ private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title
 @Composable
 private fun LaunchpadList(onPick: (ActionSpec) -> Unit) {
     val lps = Repo.config.collectAsState().value.launchpads
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
         if (lps.isEmpty()) item { Hint("Todavía no hay launchpads: crealos en la pestaña Launchpad.") }
         items(lps, key = { it.id }) { lp ->
             ListItem(
@@ -149,7 +149,7 @@ private fun LaunchpadList(onPick: (ActionSpec) -> Unit) {
 @Composable
 private fun QGroupList(onPick: (ActionSpec) -> Unit) {
     val groups = Repo.config.collectAsState().value.qappGroups
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
         if (groups.isEmpty()) item {
             Hint("Todavía no importaste los grupos de Q'App: hacelo desde la pestaña Launchpad → Grupos de Q'App.")
         }
@@ -212,7 +212,7 @@ private fun ShortcutList(onPick: (ActionSpec) -> Unit) {
         if (list == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
                 if (list.isEmpty()) item { Hint("Ninguna app ofrece accesos directos.") }
                 items(list, key = { it.info.activityInfo.packageName + "/" + it.info.activityInfo.name }) { src ->
                     ListItem(

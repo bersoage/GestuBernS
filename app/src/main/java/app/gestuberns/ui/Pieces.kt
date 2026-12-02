@@ -78,7 +78,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun ActionList(current: ActionSpec?, onSelect: (ActionType) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
         ActionType.groups.forEach { group ->
             item(key = "h-$group") {
                 Text(
@@ -139,7 +139,7 @@ internal fun AppList(onSelect: (String, String) -> Unit) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
             val shown = if (query.isBlank()) list else list.filter { it.label.contains(query, true) || it.pkg.contains(query, true) }
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
                 items(shown, key = { it.pkg }) { app ->
                     ListItem(
                         modifier = Modifier.clickable { onSelect(app.pkg, app.label) },

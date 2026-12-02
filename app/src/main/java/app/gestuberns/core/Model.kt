@@ -254,6 +254,8 @@ data class Launchpad(
     val dim: Boolean = true,
     /** Filas de grupos de Q'App abajo de todo (0 = no mostrarlos). */
     val qappRows: Int = 0,
+    /** Qué grupos de Q'App mostrar en este launchpad (vacío = todos). */
+    val qappGroupIds: List<String> = emptyList(),
 )
 
 /** Un grupo de Q'App (copia: el original lo maneja Q'App). */

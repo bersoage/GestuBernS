@@ -415,7 +415,7 @@ private fun MainPage(
         if (d.fingers == 2 && d.areaEnum == Area.ANYWHERE) {
             Hint("Con 2 dedos en cualquier lugar choca con el zoom y el scroll de las apps.")
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(120.dp))
     }
 }
 
@@ -475,7 +475,7 @@ private fun EditorRow(title: String, subtitle: String, onClick: () -> Unit) {
 private fun KindGrid(fingers: Int, selected: Kind?, onPick: (Kind) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
@@ -508,7 +508,7 @@ private fun KindGrid(fingers: Int, selected: Kind?, onPick: (Kind) -> Unit) {
 @Composable
 private fun PerAppPage(d: GestureDef, onEdit: (String) -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit) {
     val ctx = LocalContext.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Hint("En estas apps el gesto hace otra cosa (o nada). En el resto hace la acción principal: ${d.action.describe()}.")
         }
