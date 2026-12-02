@@ -27,12 +27,13 @@ Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS
 
 | | |
 |---|---|
-| 🖐️ **Gestos de 1 a 5 dedos** | Deslizar en 8 direcciones, pellizcar, separar, girar, toque, doble toque y mantener apretado. |
+| 🖐️ **Gestos de 1 a 5 dedos** | Deslizar en 8 direcciones, pellizcar, separar, girar, toque, doble y triple toque, y mantener apretado. |
 | 📍 **Áreas y bordes** | Que el gesto cuente solo si empieza en un borde o en una mitad de la pantalla. |
 | ⚡ **Inmediato o al soltar** | Ejecutar apenas se reconoce, sin esperar a levantar los dedos. |
 | 📱 **Acciones por app** | El mismo gesto hace otra cosa (o nada) según la app abierta. |
 | 🏠 **Dónde funciona** | Pantalla de inicio, apps, panel de notificaciones y pantalla bloqueada; con o sin teclado. |
-| 🎯 **29 acciones** | Atrás, inicio, recientes, notificaciones, captura, bloquear, abrir apps, app anterior, cerrar la app, multimedia, linterna, WiFi, Bluetooth, datos, rotación, No molestar, teclas, comandos de shell y Tasker. |
+| 🎯 **33 acciones** | Atrás, inicio, recientes, notificaciones, captura, bloquear, abrir apps, accesos directos, launchpad, app anterior, cerrar la app, multimedia, linterna, WiFi, Bluetooth, datos, rotación, No molestar, páginas web, búsquedas, teclas, comandos de shell y Tasker. |
+| 🚀 **Launchpad flotante** | Ventana con tus apps recientes, carpetas, accesos directos y acciones, con columnas, filas, tamaños, posición y colores a gusto. |
 | 🎨 **Temas** | Claro, azul noche, gris carbón, negro OLED o según el sistema; 8 colores de resaltado, uno propio o Material You. |
 | 💾 **Backup** | Copia automática en `Descargas/GestuBernS`, exportar/importar y respaldo en tu cuenta de Google: sobrevive a un formateo. |
 | 🔄 **Se actualiza sola** | Busca betas nuevas en GitHub y, con root o Shizuku, las instala sin preguntar. |
@@ -77,11 +78,11 @@ En **Estado** hay botones directos para cada uno de estos ajustes:
 - [x] Motor con root/Shizuku, gestos multitáctiles, acciones, backup, actualizador y temas
 - [x] Editor de gestos como GMD: áreas y bordes, acciones por app, inmediato o al soltar
 - [x] Modo sin accesibilidad (como GMD) y tiras de borde sin root
+- [x] **Launchpad** flotante: carpetas, recientes, secciones, accesos directos, tamaños, posiciones, colores y transparencia
+- [x] Íconos dibujados para cada gesto y cada acción, triple toque
 - [ ] App anterior/siguiente con animación
-- [ ] **Launchpad** completo: carpetas, recientes, posiciones, colores y transparencia
 - [ ] Gestos **dibujados** (letras y formas)
 - [ ] **Transferencia táctil**: que la app de abajo no reciba el gesto (root)
-- [ ] Accesos directos de apps como acción
 - [ ] Importar la configuración de GMD
 
 ## 🛠️ Para desarrolladores
