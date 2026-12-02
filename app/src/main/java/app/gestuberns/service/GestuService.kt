@@ -57,6 +57,9 @@ class GestuService : AccessibilityService() {
     private var launchers: Set<String> = emptySet()
     private val launchable = HashMap<String, Boolean>()
 
+    /** Gestos activos por clave "dedos:TIPO". */
+    @Volatile private var active: Map<String, ActionSpec> = emptyMap()
+
     private var lastDevice = ""
     private var lastMode = ""
 
@@ -80,8 +83,9 @@ class GestuService : AccessibilityService() {
     private fun apply(c: Config) {
         val s = c.settings
         // Los gestos con pocos dedos solo se escuchan si tienen algo asignado (así no molestan al zoom o al scroll).
-        params.minFingers = c.gestures.keys.mapNotNull { it.substringBefore(':').toIntOrNull() }
-            .minOrNull()?.coerceIn(Gesture.MIN_FINGERS, Gesture.MAX_FINGERS) ?: 3
+        active = c.activeMap()
+        params.minFingers = c.items.filter { it.enabled }.minOfOrNull { it.fingers }
+            ?.coerceIn(Gesture.MIN_FINGERS, Gesture.MAX_FINGERS) ?: 3
         params.sizeMul = s.swipeSize
         if (!s.enabled) { if (reader.running) reader.stop(); return }
         val changed = s.touchDevice != lastDevice || s.mode != lastMode
@@ -104,7 +108,7 @@ class GestuService : AccessibilityService() {
     // ---------------- Gestos ----------------
 
     private fun lookup(g: Gesture, s: AppSettings): ActionSpec? {
-        val map = Repo.config.value.gestures
+        val map = active
         map[g.key]?.let { return it }
         if (g.kind.isDiagonal && s.diagonalFallback) g.nearestCardinal?.let { return map[Gesture.key(g.fingers, it)] }
         return null
@@ -117,7 +121,7 @@ class GestuService : AccessibilityService() {
 
         // Toque simple: si hay "doble toque" asignado con los mismos dedos, esperamos a ver si llega el segundo.
         if (g.kind == Kind.TAP) {
-            val dbl = Repo.config.value.gestures[Gesture.key(g.fingers, Kind.DOUBLE_TAP)]
+            val dbl = active[Gesture.key(g.fingers, Kind.DOUBLE_TAP)]
             if (dbl != null) {
                 val pending = pendingTap
                 if (pending != null && pendingTapFingers == g.fingers) {

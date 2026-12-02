@@ -224,7 +224,7 @@ fun SettingsScreen() {
             text = { Text("Se borran todas tus asignaciones de gestos. Los ajustes quedan como están.") },
             confirmButton = {
                 TextButton(onClick = {
-                    Repo.update { it.copy(gestures = Defaults.gestures) }
+                    Repo.update { it.copy(items = Defaults.items) }
                     confirmReset = false
                     message = "Gestos restaurados"
                 }) { Text("Sí, restaurar") }

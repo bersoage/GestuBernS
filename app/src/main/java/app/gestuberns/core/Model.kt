@@ -1,6 +1,5 @@
 package app.gestuberns.core
 
-import app.gestuberns.engine.Gesture
 import app.gestuberns.engine.Kind
 import kotlinx.serialization.Serializable
 
@@ -66,27 +65,54 @@ data class AppSettings(
     }
 }
 
+/** Un gesto creado por el usuario: cuántos dedos, qué movimiento y qué acción. */
+@Serializable
+data class GestureDef(
+    val fingers: Int,
+    /** Nombre de [Kind]. */
+    val kind: String,
+    val action: ActionSpec,
+    val enabled: Boolean = true,
+) {
+    val key: String get() = "$fingers:$kind"
+    val kindOrNull: Kind? get() = runCatching { Kind.valueOf(kind) }.getOrNull()
+}
+
 @Serializable
 data class Config(
-    val version: Int = 1,
+    val version: Int = 2,
     val settings: AppSettings = AppSettings(),
-    /** Clave: "dedos:TIPO" (por ejemplo "3:DOWN"). */
-    val gestures: Map<String, ActionSpec> = Defaults.gestures,
-)
+    /** Los gestos del usuario, en el orden en que los creó. */
+    val items: List<GestureDef> = Defaults.items,
+    /** Formato viejo (beta 1): "dedos:TIPO" → acción. Se migra a [items] al cargar. */
+    val gestures: Map<String, ActionSpec> = emptyMap(),
+) {
+    /** Gestos activos, por clave "dedos:TIPO". */
+    fun activeMap(): Map<String, ActionSpec> = items.filter { it.enabled }.associate { it.key to it.action }
+
+    fun migrated(): Config =
+        if (version < 2 && gestures.isNotEmpty()) copy(
+            version = 2,
+            items = gestures.mapNotNull { (k, a) ->
+                val f = k.substringBefore(':').toIntOrNull() ?: return@mapNotNull null
+                GestureDef(f, k.substringAfter(':'), a)
+            },
+            gestures = emptyMap(),
+        ) else copy(version = 2, gestures = emptyMap())
+}
 
 object Defaults {
     private fun a(t: ActionType) = ActionSpec(t.name)
 
-    val gestures: Map<String, ActionSpec> = mapOf(
-        Gesture.key(3, Kind.DOWN) to a(ActionType.NOTIFICATIONS),
-        Gesture.key(3, Kind.UP) to a(ActionType.RECENTS),
-        Gesture.key(3, Kind.LEFT) to a(ActionType.BACK),
-        Gesture.key(3, Kind.RIGHT) to a(ActionType.PREVIOUS_APP),
-        Gesture.key(3, Kind.PINCH_IN) to a(ActionType.HOME),
-        Gesture.key(4, Kind.DOWN) to a(ActionType.QUICK_SETTINGS),
-        Gesture.key(4, Kind.UP) to a(ActionType.SCREENSHOT),
-        Gesture.key(4, Kind.TAP) to a(ActionType.FLASHLIGHT),
-        Gesture.key(4, Kind.PINCH_IN) to a(ActionType.LOCK_SCREEN),
-        Gesture.key(4, Kind.LONG_PRESS) to a(ActionType.PAUSE_GESTURES),
+    private fun g(f: Int, k: Kind, t: ActionType) = GestureDef(f, k.name, a(t))
+
+    val items: List<GestureDef> = listOf(
+        g(3, Kind.UP, ActionType.RECENTS),
+        g(3, Kind.LEFT, ActionType.BACK),
+        g(3, Kind.RIGHT, ActionType.PREVIOUS_APP),
+        g(3, Kind.PINCH_IN, ActionType.HOME),
+        g(4, Kind.DOWN, ActionType.QUICK_SETTINGS),
+        g(4, Kind.TAP, ActionType.FLASHLIGHT),
+        g(4, Kind.LONG_PRESS, ActionType.PAUSE_GESTURES),
     )
 }

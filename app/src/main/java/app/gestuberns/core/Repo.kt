@@ -48,7 +48,7 @@ object Repo {
         val f = file
         firstRun = !f.exists()
         if (f.exists()) {
-            runCatching { _config.value = json.decodeFromString(Config.serializer(), f.readText()) }
+            runCatching { _config.value = json.decodeFromString(Config.serializer(), f.readText()).migrated() }
         }
     }
 
@@ -61,10 +61,19 @@ object Repo {
     fun updateSettings(backup: Boolean = true, change: (AppSettings) -> AppSettings) =
         update(backup) { it.copy(settings = change(it.settings)) }
 
-    fun setAction(key: String, spec: ActionSpec?) = update { c ->
-        val m = c.gestures.toMutableMap()
-        if (spec == null || spec.type == ActionType.NONE.name) m.remove(key) else m[key] = spec
-        c.copy(gestures = m)
+    /** Guarda un gesto. Si ya había uno con los mismos dedos y movimiento (o es el que se está editando, [replacing]), lo reemplaza. */
+    fun saveGesture(def: GestureDef, replacing: String? = null) = update { c ->
+        val list = c.items.toMutableList()
+        val at = list.indexOfFirst { it.key == (replacing ?: def.key) }
+        list.removeAll { it.key == def.key || it.key == replacing }
+        if (at >= 0) list.add(at.coerceAtMost(list.size), def) else list.add(def)
+        c.copy(items = list)
+    }
+
+    fun deleteGesture(key: String) = update { c -> c.copy(items = c.items.filterNot { it.key == key }) }
+
+    fun setGestureEnabled(key: String, enabled: Boolean) = update { c ->
+        c.copy(items = c.items.map { if (it.key == key) it.copy(enabled = enabled) else it })
     }
 
     @Synchronized
@@ -82,7 +91,7 @@ object Repo {
 
     /** Carga una configuración exportada. Los datos de esta instalación (última beta vista) se conservan. */
     fun importJson(text: String): Boolean = runCatching {
-        val c = json.decodeFromString(Config.serializer(), text)
+        val c = json.decodeFromString(Config.serializer(), text).migrated()
         val keep = _config.value.settings
         update { c.copy(settings = c.settings.copy(lastUpdateCheck = keep.lastUpdateCheck, latestBeta = keep.latestBeta, paused = false)) }
         true
