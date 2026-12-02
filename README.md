@@ -1,30 +1,103 @@
-# GestuBernS
+<p align="center">
+  <img src="docs/banner.png" alt="GestuBernS: gestos multitáctiles para todo el celular" width="100%">
+</p>
 
-Gestos multitáctiles para todo el celular, hechos para reemplazar a **GMD Gesture Control**
-(abandonada en 2018 y cada vez más rota con cada Android nuevo).
+<p align="center">
+  <a href="../../releases/latest"><img alt="Última beta" src="https://img.shields.io/github/v/release/bersoage/GestuBernS?label=%C3%BAltima%20beta&color=FFA70A&style=for-the-badge"></a>
+  <a href="../../releases"><img alt="Descargas" src="https://img.shields.io/github/downloads/bersoage/GestuBernS/total?label=descargas&color=FFC107&style=for-the-badge"></a>
+  <a href="../../actions/workflows/build.yml"><img alt="Compilación" src="https://img.shields.io/github/actions/workflow/status/bersoage/GestuBernS/build.yml?branch=main&label=compilaci%C3%B3n&style=for-the-badge"></a>
+  <img alt="Android 10 a 17" src="https://img.shields.io/badge/Android-10%20a%2017-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+</p>
 
-Pensada para Android 10 a 17, probada contra HyperOS.
+<p align="center">
+  <a href="../../releases/latest/download/GestuBernS.apk"><b>⬇️ Descargar GestuBernS.apk</b></a>
+</p>
 
-## Cómo funciona
+---
 
-- **Motor:** lee los toques crudos del kernel (`/dev/input/eventN`) con **root** (Magisk, KernelSU, APatch)
-  o con **Shizuku**, usando el `cat` del propio sistema. Nada de binarios de 32 bits.
-- **Reconocedor propio:** deslizar con 2 a 5 dedos en 8 direcciones, pellizcar, separar, girar,
-  toque, doble toque y mantener apretado. Respeta la rotación de la pantalla.
-- **Acciones:** las ejecuta un servicio de accesibilidad (atrás, inicio, recientes, notificaciones,
-  captura, abrir apps, app anterior, linterna, multimedia, WiFi/Bluetooth/datos, comandos de shell, Tasker…).
+**GestuBernS** controla todo el celular con gestos de varios dedos: deslizás con 3 dedos para volver atrás,
+pellizcás con 4 para ir al inicio, hacés un toque con 4 para prender la linterna, o deslizás desde un borde para abrir WhatsApp.
+Funciona **en todas las apps**.
 
-## Instalar
+Nació para reemplazar a **GMD Gesture Control**, que quedó abandonada en 2018 y se rompe un poco más con cada
+Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS está hecha de cero, con código moderno de
+64 bits, y pensada para **HyperOS** y Android 16/17.
 
-Bajá el último `GestuBernS.apk` de [Releases](../../releases/latest). Después se actualiza sola.
+## ✨ Qué hace
 
-## Plan
+| | |
+|---|---|
+| 🖐️ **Gestos de 1 a 5 dedos** | Deslizar en 8 direcciones, pellizcar, separar, girar, toque, doble toque y mantener apretado. |
+| 📍 **Áreas y bordes** | Que el gesto cuente solo si empieza en un borde o en una mitad de la pantalla. |
+| ⚡ **Inmediato o al soltar** | Ejecutar apenas se reconoce, sin esperar a levantar los dedos. |
+| 📱 **Acciones por app** | El mismo gesto hace otra cosa (o nada) según la app abierta. |
+| 🏠 **Dónde funciona** | Pantalla de inicio, apps, panel de notificaciones y pantalla bloqueada; con o sin teclado. |
+| 🎯 **29 acciones** | Atrás, inicio, recientes, notificaciones, captura, bloquear, abrir apps, app anterior, cerrar la app, multimedia, linterna, WiFi, Bluetooth, datos, rotación, No molestar, teclas, comandos de shell y Tasker. |
+| 🎨 **Temas** | Claro, azul noche, gris carbón, negro OLED o según el sistema; 8 colores de resaltado, uno propio o Material You. |
+| 💾 **Backup** | Copia automática en `Descargas/GestuBernS`, exportar/importar y respaldo en tu cuenta de Google: sobrevive a un formateo. |
+| 🔄 **Se actualiza sola** | Busca betas nuevas en GitHub y, con root o Shizuku, las instala sin preguntar. |
+| 🛡️ **Se mantiene viva** | Se reactiva sola si HyperOS la mata y al reiniciar el celular. |
 
-- **v0.1:** motor root/Shizuku, gestos multitáctiles, acciones, backup, autoarranque, actualizador, temas.
-- **v0.2:** bordes y zonas de inicio, excepciones y acciones por app, app anterior/siguiente con animación.
-- **v0.3:** launchpad completo (como el de GMD).
-- **v0.4:** gestos dibujados (letras/formas) y "consumir toques".
+## 🔐 Root, Shizuku o accesibilidad
 
-## Compilar
+GestuBernS lee los toques crudos de la pantalla (`/dev/input`) con el `cat` del propio sistema, sin binarios raros.
+Para eso necesita **root** o **Shizuku**. Elegís cómo corre el servicio en *Ajustes → Motor → Modo del servicio*:
 
-Cada push a `main` compila en GitHub Actions y publica la beta en Releases.
+| Lo que tenés | Gestos de varios dedos en cualquier lado | Gestos de 1 dedo desde los bordes | Cómo corre |
+|---|:---:|:---:|---|
+| **Root** (Magisk, KernelSU, APatch) | ✅ | ✅ | Sin accesibilidad, como GMD (notificación fija), o con accesibilidad |
+| **Shizuku** | ✅ | ✅ | Igual que con root. Después de cada reinicio hay que volver a iniciar Shizuku |
+| **Solo accesibilidad** | ❌ | ✅ | Tiras invisibles en los bordes |
+
+> Sin root ni Shizuku no hay forma de leer gestos de varios dedos en toda la pantalla sin bloquear los toques de las apps.
+> Es un límite de Android, no de la app.
+
+## 🚀 Instalar
+
+1. Bajá **[GestuBernS.apk](../../releases/latest/download/GestuBernS.apk)** desde el celular e instalalo.
+2. Abrilo y dale permiso de **root** (o de **Shizuku**) cuando lo pida.
+3. En **Estado**, tocá **Arrancar** (sin accesibilidad) o **Usar accesibilidad**.
+4. En **Gestos**, tocá **NUEVO** y elegí la acción, el movimiento y los dedos.
+5. Probá el gesto y mirá **"Último gesto"** en la pestaña Estado.
+
+De ahí en más, las actualizaciones llegan solas.
+
+### 📲 En Xiaomi / HyperOS
+
+En **Estado** hay botones directos para cada uno de estos ajustes:
+
+- **Inicio automático:** prendido.
+- **Batería:** *Sin restricciones*.
+- **Otros permisos:** *Mostrar ventanas emergentes en segundo plano*, para abrir apps con gestos.
+- Si usás **3 dedos ↓**, apagá la captura con 3 dedos en *Ajustes → Ajustes adicionales → Atajos de gestos*.
+- Si Android no te deja prender la accesibilidad: *Info de la app → ⋮ → Permitir ajustes restringidos*.
+
+## 🗺️ Lo que viene
+
+- [x] Motor con root/Shizuku, gestos multitáctiles, acciones, backup, actualizador y temas
+- [x] Editor de gestos como GMD: áreas y bordes, acciones por app, inmediato o al soltar
+- [x] Modo sin accesibilidad (como GMD) y tiras de borde sin root
+- [ ] App anterior/siguiente con animación
+- [ ] **Launchpad** completo: carpetas, recientes, posiciones, colores y transparencia
+- [ ] Gestos **dibujados** (letras y formas)
+- [ ] **Transferencia táctil**: que la app de abajo no reciba el gesto (root)
+- [ ] Accesos directos de apps como acción
+- [ ] Importar la configuración de GMD
+
+## 🛠️ Para desarrolladores
+
+- Kotlin + Jetpack Compose, `minSdk 29`, `targetSdk 35`.
+- `app/src/main/java/app/gestuberns/engine/`: el motor (lectura de `input_event`, protocolo multitáctil A/B y
+  reconocedor de gestos), en Kotlin puro y con tests (`app/src/test`).
+- `service/`: el cerebro común (`Brain`), el servicio en primer plano (`EngineService`) y el de accesibilidad (`GestuService`).
+- Cada push a `main` corre los tests, compila y publica la beta en **Releases** (`.github/workflows/build.yml`).
+  Si algo falla, se publica el registro de errores.
+
+```bash
+gradle :app:testReleaseUnitTest :app:assembleRelease
+```
+
+<p align="center">
+  <img src="docs/icon.png" width="96" alt="Ícono de GestuBernS"><br>
+  <sub>Hecha para no depender más de un fantasma de 2018.</sub>
+</p>
