@@ -60,7 +60,7 @@ class ActionRunner(private val svc: Context) {
             ActionType.SCREENSHOT -> global(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, "input keyevent 120")
             ActionType.LOCK_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, "input keyevent 223")
             ActionType.POWER_DIALOG -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, "input keyevent --longpress 26")
-            ActionType.SPLIT_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN, null)
+            ActionType.SPLIT_SCREEN -> splitScreen()
 
             ActionType.LAUNCH_APP -> launch(spec.arg)
             ActionType.PREVIOUS_APP -> Brain.previousAppTarget()?.let { launch(it) } ?: Brain.toast("No hay app anterior")
@@ -159,8 +159,35 @@ class ActionRunner(private val svc: Context) {
     private fun global(action: Int, shellCmd: String?) {
         val a = Brain.a11y
         if (a != null && a.performGlobalAction(action)) return
-        if (shellCmd == null) { Brain.toast("Esta acción necesita el servicio de accesibilidad"); return }
+        if (shellCmd == null) { Brain.toast(a11yProblem(a != null)); return }
         shell(shellCmd)
+    }
+
+    /** Por qué no anduvo una acción que necesita la accesibilidad. */
+    private fun a11yProblem(serviceRunning: Boolean): String = when {
+        serviceRunning -> "HyperOS rechazó la acción"
+        Repo.settings.serviceMode == ServiceMode.NO_A11Y ->
+            "Esta acción necesita el servicio de accesibilidad, y estás en modo «Sin accesibilidad» (Ajustes → Motor)"
+        else -> "El servicio de accesibilidad no está corriendo: activalo en la pestaña Estado"
+    }
+
+    /**
+     * Pantalla dividida: primero con la accesibilidad; si no hay o HyperOS la rechaza, con el atajo
+     * de teclado del sistema (Meta + Ctrl + ←, Android 14+) simulado con root/Shizuku.
+     */
+    private fun splitScreen() {
+        val a = Brain.a11y
+        if (a != null && a.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) return
+        bg.execute {
+            val mode = Shell.detect()
+            if (mode != Mode.NONE &&
+                Shell.run(mode, "input keycombination KEYCODE_META_LEFT KEYCODE_CTRL_LEFT KEYCODE_DPAD_LEFT").ok
+            ) return@execute
+            Brain.toast(
+                if (a != null) "HyperOS no dejó dividir la pantalla (ni con la accesibilidad ni con el atajo de teclado)"
+                else a11yProblem(false)
+            )
+        }
     }
 
     private fun globalOn(setting: String): Boolean = runCatching {
