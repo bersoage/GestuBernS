@@ -180,7 +180,8 @@ data class Config(
                 GestureDef(fingers = f, kind = k.substringAfter(':'), action = a)
             },
             gestures = emptyMap(),
-        ) else copy(version = 3, gestures = emptyMap())
+            qappGroups = Qapp.sorted(qappGroups),
+        ) else copy(version = 3, gestures = emptyMap(), qappGroups = Qapp.sorted(qappGroups))
 }
 
 // ---------------- Launchpad ----------------

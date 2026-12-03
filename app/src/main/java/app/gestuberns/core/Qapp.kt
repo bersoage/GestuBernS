@@ -15,6 +15,11 @@ object Qapp {
     const val PKG = "app.qarentenapp"
     private const val POPUP = "app.qarentenapp.ui.PopupActivity"
 
+    private val collator = java.text.Collator.getInstance(java.util.Locale("es")).apply { strength = java.text.Collator.PRIMARY }
+
+    /** Los grupos siempre en orden alfabético (sin distinguir mayúsculas ni acentos). */
+    fun sorted(groups: List<QGroup>): List<QGroup> = groups.sortedWith { a, b -> collator.compare(a.name.trim(), b.name.trim()) }
+
     /** Saca los grupos de un config.json (o un backup) de Q'App. null = no es un archivo de Q'App. */
     fun parseGroups(text: String): List<QGroup>? = runCatching {
         val root = Repo.json.parseToJsonElement(text).jsonObject
@@ -37,10 +42,14 @@ object Qapp {
         if (mode != Mode.ROOT) return null to "GestuBernS no tiene root (modo: ${mode.label}). Sin root, usá un backup de Q'App."
         val path = Shell.run(Mode.ROOT, "pm path $PKG", 8000)
         if (!path.output.contains("package:")) return null to "Q'App ($PKG) no está instalada en este usuario."
+        // Desde Android 11 cada app ve solo su carpeta de datos, y la shell root hereda ese aislamiento:
+        // hay que leer el archivo desde el espacio global del sistema (el de init).
+        val file = "/data/data/$PKG/files/config.json"
         val r = Shell.run(
             Mode.ROOT,
-            "f=\$(ls /data/user/0/$PKG/files/config.json /data/data/$PKG/files/config.json 2>/dev/null | head -1); " +
-                "[ -n \"\$f\" ] && cat \"\$f\" || echo NOFILE",
+            "for f in /proc/1/root$file /data/user/0/$PKG/files/config.json $file; do " +
+                "[ -r \"\$f\" ] && { cat \"\$f\"; exit 0; }; done; " +
+                "nsenter -t 1 -m -- cat $file 2>/dev/null && exit 0; echo NOFILE",
             8000,
         )
         if (r.output.trim() == "NOFILE") return null to "Q'App está instalada pero todavía no guardó su configuración (abrila una vez y creá un grupo)."
@@ -51,7 +60,8 @@ object Qapp {
     fun readWithRoot(): List<QGroup>? = readWithRootDetailed().first
 
     /** Guarda los grupos (solo si cambiaron). */
-    fun store(groups: List<QGroup>) {
+    fun store(groups0: List<QGroup>) {
+        val groups = sorted(groups0)
         if (groups == Repo.config.value.qappGroups) return
         Repo.update(backup = false) { it.copy(qappGroups = groups, qappSyncedAt = System.currentTimeMillis()) }
     }

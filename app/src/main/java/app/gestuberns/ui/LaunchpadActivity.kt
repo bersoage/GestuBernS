@@ -149,7 +149,7 @@ fun LaunchpadOverlay(
 
     val allGroups = Repo.config.collectAsState().value.qappGroups
     val qGroups = if (lp.qappGroupIds.isEmpty()) allGroups
-    else lp.qappGroupIds.mapNotNull { id -> allGroups.firstOrNull { it.id == id } }
+    else allGroups.filter { it.id in lp.qappGroupIds }
     // Con root, los grupos de Q'App se actualizan solos cada vez que se abre el launchpad.
     LaunchedEffect(lp.qappRows) {
         if (lp.qappRows > 0 && !preview) withContext(Dispatchers.IO) { runCatching { app.gestuberns.core.Qapp.syncWithRoot() } }
