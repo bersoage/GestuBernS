@@ -557,6 +557,7 @@ private fun PerAppPage(d: GestureDef, onEdit: (String) -> Unit, onRemove: (Strin
         }
         items(d.perApp.entries.toList(), key = { it.key }) { (pkg, spec) ->
             ListItem(
+                colors = clearItem(),
                 modifier = Modifier.clickable { onEdit(pkg) },
                 leadingContent = { AppIcon(pkg) },
                 headlineContent = { Text(appLabel(ctx, pkg)) },

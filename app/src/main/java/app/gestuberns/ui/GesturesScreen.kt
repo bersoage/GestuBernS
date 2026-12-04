@@ -30,6 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -90,15 +93,15 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // ---- Encabezado: logo, nombre y cuenta ----
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    G2bLogo(44.dp)
+                    G2bLogo(36.dp)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("GestuBernS", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                        Text("GestuBernS", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                         Text(
                             "${gestures.size} gestos · ${gestures.count { it.enabled }} activos",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -166,6 +169,9 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                     OutlinedTextField(
                         value = query, onValueChange = { query = it }, singleLine = true,
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = if (query.isNotEmpty()) {
+                            { IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = "Limpiar búsqueda") } }
+                        } else null,
                         placeholder = { Text("Buscar gesto o acción") },
                         shape = RoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -195,6 +201,15 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
             val shown = if (query.isBlank()) gestures else gestures.filter {
                 val k = it.kindOrNull
                 it.action.describe().contains(query, true) || (k?.label?.contains(query, true) == true) || "${it.fingers}" == query.trim()
+            }
+            if (shown.isEmpty() && gestures.isNotEmpty()) {
+                item {
+                    GlassPanel(Modifier.fillMaxWidth(), padding = 20.dp) {
+                        Text("Ningún gesto coincide con «${query.trim()}»", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(2.dp))
+                        Hint("Buscá por acción, movimiento o cantidad de dedos.")
+                    }
+                }
             }
             items(shown, key = { it.id }) { g -> GestureRow(g) { editor = g.id } }
         }
@@ -234,21 +249,21 @@ private fun GestureRow(g: GestureDef, onClick: () -> Unit) {
         if (g.perApp.isNotEmpty()) append(" · ${g.perApp.size} apps aparte")
     }
     GlassPanel(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
             .clickable(onClickLabel = "Editar") { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp).alpha(if (g.enabled) 1f else 0.55f),
+            Modifier.padding(horizontal = 12.dp, vertical = 9.dp).alpha(if (g.enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconTile(active = g.enabled) {
-                if (none) GestureGlyph(k, size = 30.dp, line = MaterialTheme.colorScheme.onSurface)
-                else ActionIcon(g.action, 24.dp, tint = if (g.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            IconTile(active = g.enabled, size = 40.dp) {
+                if (none) GestureGlyph(k, size = 26.dp, line = MaterialTheme.colorScheme.onSurface)
+                else ActionIcon(g.action, 22.dp, tint = if (g.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FingerDots(g.fingers, if (g.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(6.dp))

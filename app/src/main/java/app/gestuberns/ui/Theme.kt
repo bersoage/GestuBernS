@@ -65,9 +65,9 @@ val DarkStyleNames = linkedMapOf(
 )
 
 private val Backgrounds = mapOf(
-    // Vidrio ahumado: grafito, capas de gris humo, texto marfil
-    "GLASS" to Bg(Color(0xFF111215), Color(0xFF0C0D0F), Color(0xFF18191D), Color(0xFF1C1D22), Color(0xFF24252B), Color(0xFF2E2F36),
-        Color(0xFFF4EFE3), Color(0xFFA9A8AD), Color(0xFF5E5F66), Color(0xFF34353C)),
+    // Vidrio ahumado (guía 3.1): grafito, capas de gris humo, texto marfil
+    "GLASS" to Bg(Color(0xFF141415), Color(0xFF101011), Color(0xFF1B1B1E), Color(0xFF222226), Color(0xFF2A292D), Color(0xFF303034),
+        Color(0xFFF4EFE5), Color(0xFFB9B4AB), Color(0xFF5C5A60), Color(0xFF353438)),
     "LIGHT" to Bg(Color(0xFFF0F6FC), Color.White, Color.White, Color(0xFFE6EEF7), Color(0xFFE1EBF6), Color(0xFFD8E3F0),
         Color(0xFF14202C), Color(0xFF56626F), Color(0xFF8A97A6), Color(0xFFC5CED8)),
     "NAVY" to Bg(Color(0xFF0C1830), Color(0xFF0A1428), Color(0xFF162646), Color(0xFF10203E), Color(0xFF1C2E52), Color(0xFF26395F),

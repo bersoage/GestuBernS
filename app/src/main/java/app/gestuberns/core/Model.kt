@@ -57,7 +57,7 @@ data class AppSettings(
     val showStrips: Boolean = false,
     /** Si HyperOS apaga el servicio, volver a prenderlo con root/Shizuku. */
     val keepAlive: Boolean = true,
-    /** Ocultar la tarjeta "Mejor con Q'App". */
+    /** Ocultar la tarjeta "Mejor con Q'app". */
     val hidePartner: Boolean = false,
 
     // ---- Backup y actualizaciones ----

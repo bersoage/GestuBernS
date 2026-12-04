@@ -30,7 +30,7 @@
             <category android:name="android.intent.category.HOME" />
         </intent>
         <package android:name="net.dinglisch.android.taskerm" />
-        <!-- Q'App, la app hermana (para abrirla y leer sus grupos) -->
+        <!-- Q'app, la app hermana (para abrirla y leer sus grupos) -->
         <package android:name="app.qarentenapp" />
         <!-- Accesos directos que ofrecen las apps (para el launchpad y los gestos) -->
         <intent>

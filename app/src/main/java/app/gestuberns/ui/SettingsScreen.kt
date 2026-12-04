@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScrollState()) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = Repo.config.collectAsState().value.settings
@@ -92,7 +92,7 @@ fun SettingsScreen() {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Ajustes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
@@ -224,8 +224,7 @@ fun SettingsScreen() {
                     Text("Creada por Bernardo Soage", modifier = Modifier.padding(top = 8.dp))
                     Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
-                    Hint("Hecha para reemplazar a GMD Gesture Control, que quedó abandonada en 2018.")
-                    Hint("Probala con Q'App ❄️: congela las apps que no usás y GestuBernS te las abre con un gesto.")
+                    Hint("Probala con Q'app ❄️: congela las apps que no usás y GestuBernS te las abre con un gesto.")
                     TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }, contentPadding = PaddingValues(0.dp)) {
                         Text("Ver el proyecto en GitHub")
                     }

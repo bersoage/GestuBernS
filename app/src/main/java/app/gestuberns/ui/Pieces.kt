@@ -89,6 +89,7 @@ internal fun ActionList(current: ActionSpec?, onSelect: (ActionType) -> Unit) {
             items(ActionType.entries.filter { it.group == group }, key = { it.name }) { type ->
                 val selected = current?.type == type.name
                 ListItem(
+                    colors = clearItem(),
                     modifier = Modifier.clickable { onSelect(type) },
                     leadingContent = {
                         Icon(
@@ -142,6 +143,7 @@ internal fun AppList(onSelect: (String, String) -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
                 items(shown, key = { it.pkg }) { app ->
                     ListItem(
+                        colors = clearItem(),
                         modifier = Modifier.clickable { onSelect(app.pkg, app.label) },
                         leadingContent = { AppIcon(app.pkg) },
                         headlineContent = { Text(app.label) },

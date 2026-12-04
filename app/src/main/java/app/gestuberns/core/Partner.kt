@@ -10,7 +10,7 @@ import android.net.Uri
  */
 object Partner {
     const val PKG = "app.qarentenapp"
-    const val NAME = "Q'App"
+    const val NAME = "Q'app"
     const val URL = "https://github.com/bersoage/QarentenApp/releases/latest"
 
     fun installed(ctx: Context): Boolean =

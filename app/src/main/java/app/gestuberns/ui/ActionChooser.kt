@@ -75,7 +75,7 @@ class ChooserState {
         Step.SHORTCUTS -> "Acceso directo"
         Step.LAUNCHPADS -> "Launchpad"
         Step.TEXT -> textType.label.removeSuffix("…")
-        Step.QGROUPS -> "Grupo de Q'App"
+        Step.QGROUPS -> "Grupo de Q'app"
     }
 }
 
@@ -86,13 +86,14 @@ class ChooserState {
 @Composable
 fun ActionChooser(state: ChooserState, current: ActionSpec?, noneLabel: String?, onPick: (ActionSpec) -> Unit) {
     when (state.step) {
-        ChooserState.Step.MENU -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChooserState.Step.MENU -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Hint("Todas las acciones, apps y accesos directos son gratis: sin límite de espacios.")
             MenuRow(Icons.Filled.Bolt, "Acción", "Atrás, inicio, captura, linterna, launchpad, web, comandos, Tasker…") { state.step = ChooserState.Step.LIST }
             MenuRow(Icons.Filled.Apps, "Aplicación", null) { state.step = ChooserState.Step.APPS }
             MenuRow(Icons.Filled.Link, "Acceso directo", "Contacto, marcado directo, cómo llegar, etiqueta de Gmail…") { state.step = ChooserState.Step.SHORTCUTS }
             if (noneLabel != null) {
                 ListItem(
+                    colors = clearItem(),
                     modifier = Modifier.clickable { onPick(ActionSpec()) },
                     leadingContent = { Icon(Icons.Filled.Close, contentDescription = null) },
                     headlineContent = { Text(noneLabel) },
@@ -122,8 +123,9 @@ fun ActionChooser(state: ChooserState, current: ActionSpec?, noneLabel: String?,
 @Composable
 private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, onClick: () -> Unit) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        modifier = Modifier.glass(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        colors = clearItem(),
+        leadingContent = { IconTile(size = 40.dp) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) } },
         headlineContent = { Text(title) },
         supportingContent = if (sub != null) { { Text(sub) } } else null,
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
@@ -137,6 +139,7 @@ private fun LaunchpadList(onPick: (ActionSpec) -> Unit) {
         if (lps.isEmpty()) item { Hint("Todavía no hay launchpads: crealos en la pestaña Launchpad.") }
         items(lps, key = { it.id }) { lp ->
             ListItem(
+                colors = clearItem(),
                 modifier = Modifier.clickable { onPick(ActionSpec(ActionType.LAUNCHPAD.name, lp.id, lp.name)) },
                 leadingContent = { Icon(Icons.Filled.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 headlineContent = { Text(lp.name, fontWeight = FontWeight.SemiBold) },
@@ -151,10 +154,11 @@ private fun QGroupList(onPick: (ActionSpec) -> Unit) {
     val groups = Repo.config.collectAsState().value.qappGroups
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
         if (groups.isEmpty()) item {
-            Hint("Todavía no importaste los grupos de Q'App: hacelo desde la pestaña Launchpad → Grupos de Q'App.")
+            Hint("Todavía no importaste los grupos de Q'app: hacelo desde la pestaña Launchpad → Grupos de Q'app.")
         }
         items(groups, key = { it.id }) { g ->
             ListItem(
+                colors = clearItem(),
                 modifier = Modifier.clickable { onPick(app.gestuberns.core.Qapp.groupSpec(g)) },
                 leadingContent = { QappGroupIcon(g, 40.dp) },
                 headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
@@ -216,6 +220,7 @@ private fun ShortcutList(onPick: (ActionSpec) -> Unit) {
                 if (list.isEmpty()) item { Hint("Ninguna app ofrece accesos directos.") }
                 items(list, key = { it.info.activityInfo.packageName + "/" + it.info.activityInfo.name }) { src ->
                     ListItem(
+                        colors = clearItem(),
                         modifier = Modifier.clickable {
                             message = null
                             val i = Intent(Intent.ACTION_CREATE_SHORTCUT)
@@ -243,3 +248,7 @@ private fun ResolveIcon(info: ResolveInfo) {
     val b = bmp
     if (b != null) Image(b, contentDescription = null, modifier = Modifier.size(40.dp)) else Box(Modifier.size(40.dp))
 }
+
+/** Filas de lista sobre el fondo de vidrio: sin el color de fondo propio de ListItem. */
+@Composable
+fun clearItem() = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent)

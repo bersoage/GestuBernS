@@ -295,7 +295,7 @@ fun LaunchpadOverlay(
                             )
                             AppIcon(app.gestuberns.core.Qapp.PKG, 20)
                             Spacer(Modifier.width(8.dp))
-                            Text("Q'App", color = bandText, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp)
+                            Text("Q'app", color = bandText, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp)
                         }
                         Column(Modifier.heightIn(max = cellH * lp.qappRows + 8.dp).verticalScroll(rememberScrollState())) {
                             Grid(qGroups.map { g ->

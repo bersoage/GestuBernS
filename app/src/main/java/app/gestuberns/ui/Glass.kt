@@ -93,15 +93,15 @@ fun GlassPanel(
     }
 }
 
-/** Fondo de las pantallas: el color del tema con un resplandor cálido muy suave. */
+/** Fondo de las pantallas: mate, con un reflejo cálido muy suave arriba que se apaga antes de la lista. */
 fun Modifier.glassBackground(): Modifier = composed {
     val cs = MaterialTheme.colorScheme
     val light = cs.background.luminance() > 0.5f
-    val glow = cs.primary.copy(alpha = if (light) 0.07f else 0.10f)
-    val glow2 = cs.primary.copy(alpha = if (light) 0.04f else 0.05f)
+    val glow = cs.primary.copy(alpha = if (light) 0.05f else 0.07f)
     this.background(cs.background).drawBehind {
-        drawRect(Brush.radialGradient(listOf(glow, Color.Transparent), center = Offset(size.width * 0.95f, size.height * 0.02f), radius = size.width * 0.9f))
-        drawRect(Brush.radialGradient(listOf(glow2, Color.Transparent), center = Offset(0f, size.height), radius = size.width * 0.8f))
+        drawRect(Brush.radialGradient(listOf(glow, glow.copy(alpha = glow.alpha * 0.4f), Color.Transparent),
+            center = Offset(size.width * 0.82f, -size.width * 0.12f), radius = size.width * 0.95f))
+        drawRect(Brush.verticalGradient(listOf(glow.copy(alpha = glow.alpha * 0.5f), Color.Transparent), startY = 0f, endY = size.height * 0.28f))
     }
 }
 
@@ -168,9 +168,9 @@ fun G2bLogo(size: Dp = 44.dp) {
 fun IconTile(active: Boolean = true, size: Dp = 46.dp, content: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(14.dp))
+        Modifier.size(size).clip(RoundedCornerShape(size * 0.3f))
             .background(if (active) cs.primary.copy(alpha = 0.15f) else cs.onSurface.copy(alpha = 0.06f))
-            .border(1.dp, if (active) cs.primary.copy(alpha = 0.28f) else cs.onSurface.copy(alpha = 0.08f), RoundedCornerShape(14.dp)),
+            .border(1.dp, if (active) cs.primary.copy(alpha = 0.28f) else cs.onSurface.copy(alpha = 0.08f), RoundedCornerShape(size * 0.3f)),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

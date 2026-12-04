@@ -198,14 +198,14 @@ private fun QappGroupsCard() {
         if (uri == null) return@rememberLauncherForActivityResult
         val text = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
         val g = text?.let { app.gestuberns.core.Qapp.parseGroups(it) }
-        message = if (g == null) "Ese archivo no es un backup de Q'App." else {
+        message = if (g == null) "Ese archivo no es un backup de Q'app." else {
             app.gestuberns.core.Qapp.store(g); "Listo: ${g.size} grupos importados."
         }
     }
-    SectionCard("Grupos de Q'App ❄️") {
+    SectionCard("Grupos de Q'app ❄️") {
         Hint(
-            "Traé tus grupos de Q'App para abrirlos desde el launchpad (abajo de todo, con las filas que elijas) " +
-                "o con un gesto (Acción → Grupo de Q'App). Al tocarlos, Q'App descongela y abre las apps."
+            "Traé tus grupos de Q'app para abrirlos desde el launchpad (abajo de todo, con las filas que elijas) " +
+                "o con un gesto (Acción → Grupo de Q'app). Al tocarlos, Q'app descongela y abre las apps."
         )
         if (groups.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -217,17 +217,17 @@ private fun QappGroupsCard() {
         message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(enabled = !busy, onClick = {
-                busy = true; message = "Leyendo Q'App con root…"
+                busy = true; message = "Leyendo Q'app con root…"
                 scope.launch {
                     val (g, why) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.gestuberns.core.Qapp.readWithRootDetailed() }
                     busy = false
                     message = if (g != null) { app.gestuberns.core.Qapp.store(g); "Listo: ${g.size} grupos importados." } else why
                 }
             }) { Text(if (groups.isEmpty()) "Importar grupos" else "Actualizar") }
-            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Desde un backup de Q'App") }
+            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Desde un backup de Q'app") }
         }
         if (!app.gestuberns.core.Partner.installed(ctx)) {
-            TextButton(onClick = { app.gestuberns.core.Partner.open(ctx) }) { Text("¿No tenés Q'App? Conseguila gratis") }
+            TextButton(onClick = { app.gestuberns.core.Partner.open(ctx) }) { Text("¿No tenés Q'app? Conseguila gratis") }
         }
     }
 }
@@ -295,10 +295,10 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
                     Hint("Si hay más ítems que filas, se desplaza.")
                     SettingSlider("Apps recientes", if (d.recents == 0) "Sin fila" else "${d.recents}", d.recents.toFloat(), 0f..10f, steps = 9) { d = d.copy(recents = it.roundToInt()) }
                 }
-                SectionCard("Grupos de Q'App (abajo de todo)") {
+                SectionCard("Grupos de Q'app (abajo de todo)") {
                     SettingSlider("Filas", if (d.qappRows == 0) "No mostrar" else "${d.qappRows}", d.qappRows.toFloat(), 0f..6f, steps = 5) { d = d.copy(qappRows = it.roundToInt()) }
                     val all = Repo.config.value.qappGroups
-                    if (all.isEmpty()) Hint("Primero importá los grupos de Q'App (en la pestaña Launchpad).")
+                    if (all.isEmpty()) Hint("Primero importá los grupos de Q'app (en la pestaña Launchpad).")
                     else if (d.qappRows > 0) {
                         Text("Color de la franja", style = MaterialTheme.typography.bodyLarge)
                         ColorRow(QappColors, d.qappColor) { d = d.copy(qappColor = it) }
