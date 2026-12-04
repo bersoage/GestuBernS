@@ -95,7 +95,7 @@ fun SettingsScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Ajustes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text("Ajustes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         message?.let { SectionCard { Text(it) } }
 
         // ---------------- Apariencia ----------------
@@ -104,16 +104,14 @@ fun SettingsScreen() {
             ChoiceChips(BackgroundNames.toList(), s.background) { v -> set { it.copy(background = v) } }
             if (s.background == "AUTO") {
                 Text("Cuando el sistema está oscuro", style = MaterialTheme.typography.bodyLarge)
-                ChoiceChips(
-                    listOf("NAVY" to "Azul noche", "CHARCOAL" to "Gris carbón", "OLED" to "Negro OLED"),
-                    s.darkStyle,
-                ) { v -> set { it.copy(darkStyle = v) } }
+                ChoiceChips(DarkStyleNames.toList(), s.darkStyle) { v -> set { it.copy(darkStyle = v) } }
             }
 
             Text("Color de resaltado", style = MaterialTheme.typography.bodyLarge)
             val dark = currentStyle(s) != "LIGHT"
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Accents.forEachIndexed { i, (_, light, darkC) ->
+                AccentOrder.forEach { i ->
+                    val (_, light, darkC) = Accents[i]
                     Swatch(if (dark) darkC else light, selected = !s.dynamicColor && s.accent == i) {
                         set { it.copy(accent = i, dynamicColor = false) }
                     }

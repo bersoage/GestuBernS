@@ -2,6 +2,13 @@ package app.gestuberns.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,10 +97,13 @@ fun GestureEditor(
     onDismiss: () -> Unit,
     onSave: (GestureDef) -> Unit,
     onDelete: () -> Unit,
+    /** false = dibujarlo en la ventana actual (para las capturas de prueba). */
+    inDialog: Boolean = true,
+    advancedStart: Boolean = false,
 ) {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf(initial) }
-    var advanced by remember { mutableStateOf(false) }
+    var advanced by remember { mutableStateOf(advancedStart) }
     var sub by remember { mutableStateOf(Sub.MAIN) }
     var pop by remember { mutableStateOf(Pop.NONE) }
     var menu by remember { mutableStateOf(false) }
@@ -132,8 +142,8 @@ fun GestureEditor(
         }
     }
 
-    Dialog(onDismissRequest = { back() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val page: @Composable () -> Unit = {
+        Surface(Modifier.fillMaxSize().glassBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
                 BackHandler { back() }
 
@@ -152,11 +162,6 @@ fun GestureEditor(
                         style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
                     )
                     if (sub == Sub.MAIN) {
-                        TextButton(onClick = { trySave() }) {
-                            Icon(Icons.Filled.Check, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Guardar", color = if (canSave) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
                         if (!isNew) {
                             Box {
                                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más") }
@@ -173,14 +178,14 @@ fun GestureEditor(
                 }
 
                 when (sub) {
-                    Sub.MAIN -> MainPage(
+                    Sub.MAIN -> Box(Modifier.weight(1f)) { MainPage(
                         d = d, advanced = advanced, onAdvanced = { advanced = it },
                         onChange = { d = it },
                         onAction = { target = null; chooser.step = ChooserState.Step.MENU; sub = Sub.CHOOSER },
                         onPerApp = { sub = Sub.PER_APP },
                         onKind = { sub = Sub.KIND },
                         onPop = { pop = it },
-                    )
+                    ) }
                     Sub.CHOOSER -> ActionChooser(
                         chooser, currentTargetAction,
                         noneLabel = if (target != null) "<ninguno> — desactivar el gesto en esta app" else "<ninguno>",
@@ -194,9 +199,19 @@ fun GestureEditor(
                     )
                     Sub.PER_APP_PICK -> AppList { pkg, _ -> target = pkg; chooser.step = ChooserState.Step.MENU; sub = Sub.CHOOSER }
                 }
+                if (sub == Sub.MAIN) {
+                    GradientButton(
+                        text = "Guardar gesto", icon = Icons.Filled.Check, enabled = canSave,
+                        onClick = { trySave() },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
             }
         }
     }
+    if (inDialog) {
+        Dialog(onDismissRequest = { back() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { page() }
+    } else page()
 
     // ---------------- Ventanitas ----------------
     when (pop) {
@@ -319,32 +334,43 @@ private fun MainPage(
             TabButton("Avanzado", advanced, Modifier.weight(1f)) { onAdvanced(true) }
         }
 
-        Group {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Estado", style = MaterialTheme.typography.bodyLarge)
-                    Text(if (d.enabled) "Activado" else "Desactivado", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(checked = d.enabled, onCheckedChange = { onChange(d.copy(enabled = it)) })
+        // Vista previa: cambia con los dedos y el movimiento
+        GlassPanel(Modifier.fillMaxWidth(), padding = 14.dp, spacing = 6.dp, raised = true) {
+            GesturePreview(d.fingers, d.kindOrNull)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (if (d.fingers == 1) "1 dedo" else "${d.fingers} dedos") + " · " + (d.kindOrNull?.label ?: "Elegí un movimiento"),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = d.enabled, onCheckedChange = { onChange(d.copy(enabled = it)) },
+                    modifier = Modifier.semantics { contentDescription = if (d.enabled) "Gesto activado" else "Gesto desactivado" },
+                )
             }
             if (advanced) {
-                Divider()
-                EditorRow("Funciona en", d.places().joinToString(", ") { it.label }.ifEmpty { "En ningún lado" }) { onPop(Pop.PLACES) }
+                Text(
+                    "Funciona en: " + d.places().joinToString(", ") { it.label }.ifEmpty { "en ningún lado" },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { onPop(Pop.PLACES) }.padding(vertical = 6.dp),
+                )
             }
         }
 
-        Group("Acción") {
+        // Bloque principal: Acción, Movimiento, Dedos y Ejecutar
+        Group {
             val type = ActionType.of(d.action.type)
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = onAction).padding(16.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onAction).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ActionIcon(d.action, 40.dp, tint = if (type == ActionType.NONE) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                IconTile(active = type != ActionType.NONE, size = 44.dp) {
+                    ActionIcon(d.action, 24.dp, tint = if (type == ActionType.NONE) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                }
                 Spacer(Modifier.width(14.dp))
-                Text(
-                    if (type == ActionType.NONE) "Seleccionar acción" else d.action.describe(),
-                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text("Acción", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (type == ActionType.NONE) "Elegir acción" else d.action.describe(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
             if (advanced) {
@@ -354,37 +380,33 @@ private fun MainPage(
                     if (d.perApp.isEmpty()) "Elegí una acción para cada aplicación." else "${d.perApp.size} apps con acción propia",
                 ) { onPerApp() }
             }
-        }
-
-        Group("Gesto") {
+            Divider()
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = onKind).padding(16.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onKind).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GestureBadge(d.fingers, d.kindOrNull, d.kindOrNull != null)
+                IconTile(active = d.kindOrNull != null, size = 44.dp) {
+                    GestureGlyph(d.kindOrNull, size = 30.dp, line = MaterialTheme.colorScheme.onSurface)
+                }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Movimiento", style = MaterialTheme.typography.bodyLarge)
-                    Text(d.kindOrNull?.label ?: "Seleccionar gesto", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Movimiento", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(d.kindOrNull?.label ?: "Elegir movimiento", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
             Divider()
-            Row(
-                Modifier.fillMaxWidth().clickable { onPop(Pop.FINGERS) }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.size(40.dp).border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp)),
-                    contentAlignment = Alignment.Center,
-                ) { Text("${d.fingers}", style = MaterialTheme.typography.titleLarge) }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Puntos de contacto", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        if (d.fingers == 1) "1 punto de contacto" else "${d.fingers} puntos de contacto",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text("Dedos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (Gesture.MIN_FINGERS..Gesture.MAX_FINGERS).forEach { n ->
+                        FingerChoice(n, n == d.fingers, Modifier.weight(1f)) { onChange(d.copy(fingers = n)) }
+                    }
+                }
+                if (d.fingers == 1) {
+                    Spacer(Modifier.height(6.dp))
+                    Hint("Con 1 dedo el gesto tiene que empezar en un borde o una zona (Avanzado → Áreas y bordes).")
                 }
             }
             if (advanced) {
@@ -394,16 +416,14 @@ private fun MainPage(
                     "Área: ${d.areaEnum.label}" + if (d.withKeyboard) " · también con teclado" else " · arriba del teclado no",
                 ) { onPop(Pop.AREA) }
             }
+            Divider()
+            EditorRow(
+                "Ejecutar",
+                if (d.immediate) "Inmediatamente, apenas se reconoce" else "Al soltar los dedos",
+            ) { onPop(Pop.CONDITION) }
         }
 
         if (advanced) {
-            Group("Condiciones") {
-                EditorRow(
-                    "Ejecutar gesto",
-                    if (d.immediate) "Inmediatamente: se ejecuta en cuanto se reconoce, incluso si los dedos siguen en la pantalla"
-                    else "Al soltar los dedos",
-                ) { onPop(Pop.CONDITION) }
-            }
             Group("Opciones") {
                 EditorRow("Opciones avanzadas", "Pausa de gestos, aviso y transferencia táctil.") { onPop(Pop.OPTIONS) }
             }
@@ -415,33 +435,57 @@ private fun MainPage(
         if (d.fingers == 2 && d.areaEnum == Area.ANYWHERE) {
             Hint("Con 2 dedos en cualquier lugar choca con el zoom y el scroll de las apps.")
         }
-        Spacer(Modifier.height(120.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
+/** Botón de cantidad de dedos (1 a 5): el elegido lleva el degradé del logo. */
 @Composable
-private fun TabButton(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.height(44.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+private fun FingerChoice(n: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier.height(52.dp).clip(shape)
+            .then(
+                if (selected) Modifier.background(G2bGradient)
+                else Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), shape),
             )
+            .clickable(role = Role.RadioButton, onClickLabel = "$n dedos") { onClick() }
+            .semantics { this.selected = selected; contentDescription = if (n == 1) "1 dedo" else "$n dedos" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                color = if (selected) G2bInk else MaterialTheme.colorScheme.onSurface,
+            )
+            FingerDots(n, if (selected) G2bInk else MaterialTheme.colorScheme.primary, dot = 4.dp)
         }
     }
 }
 
 @Composable
-private fun Group(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+private fun TabButton(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier.height(48.dp).clip(shape)
+            .background(if (selected) cs.primary.copy(alpha = 0.16f) else cs.onSurface.copy(alpha = 0.05f))
+            .border(1.dp, if (selected) cs.primary.copy(alpha = 0.55f) else cs.onSurface.copy(alpha = 0.10f), shape)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center,
     ) {
+        Text(
+            text, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) cs.primary else cs.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Group(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth()) {
         if (title != null) {
             Text(
                 title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -453,12 +497,12 @@ private fun Group(title: String? = null, content: @Composable ColumnScope.() -> 
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+private fun Divider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 
 @Composable
 private fun EditorRow(title: String, subtitle: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -482,12 +526,11 @@ private fun KindGrid(fingers: Int, selected: Kind?, onPick: (Kind) -> Unit) {
     ) {
         items(Kind.entries.toList(), key = { it.name }) { k ->
             val sel = k == selected
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onPick(k) },
+            GlassPanel(
+                Modifier.fillMaxWidth()
+                    .then(if (sel) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp)) else Modifier)
+                    .clickable { onPick(k) },
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                ),
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 6.dp),

@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -197,7 +199,7 @@ fun LaunchpadOverlay(
         ) {
             Column(
                 Modifier.width(panelW)
-                    .background(Color(lp.bgColor).copy(alpha = lp.bgOpacity / 100f), RoundedCornerShape(lp.corner.dp))
+                    .lpGlass(Color(lp.bgColor).copy(alpha = lp.bgOpacity / 100f), textColor, RoundedCornerShape(lp.corner.dp))
                     .clickable(interactionSource = noRipple, indication = null) {}
                     .padding(lp.padding.dp),
             ) {
@@ -347,3 +349,22 @@ fun appName(ctx: android.content.Context, pkg: String): String = runCatching {
     val pm = ctx.packageManager
     pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
 }.getOrDefault(pkg)
+
+/**
+ * Vidrio ahumado del panel: respeta el color y la transparencia elegidos,
+ * y le suma un brillo arriba y un borde fino que contrasta con el texto.
+ * Así se lee igual sobre una app clara que sobre una oscura.
+ */
+private fun Modifier.lpGlass(bg: Color, text: Color, shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val lightText = 0.2126f * text.red + 0.7152f * text.green + 0.0722f * text.blue > 0.5f
+    val shine = if (lightText) Color.White else Color.Black
+    return this
+        .clip(shape)
+        .background(bg)
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(shine.copy(alpha = 0.07f), Color.Transparent)))
+        .border(
+            1.dp,
+            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(shine.copy(alpha = 0.22f), shine.copy(alpha = 0.06f))),
+            shape,
+        )
+}

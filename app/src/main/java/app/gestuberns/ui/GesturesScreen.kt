@@ -1,6 +1,21 @@
 package app.gestuberns.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.gestuberns.core.Area
+import app.gestuberns.engine.Kind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +69,7 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
     val config by Repo.config.collectAsState()
     val gestures = config.items
     val engine by Engine.status.collectAsState()
+    val last by Engine.lastGesture.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     // null = cerrado; "" = gesto nuevo; otra cosa = id del gesto que se edita
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -73,30 +89,73 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // ---- Encabezado: logo, nombre y cuenta ----
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("GestuBernS", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Text(
-                        "${gestures.size} gestos · Activados: ${gestures.count { it.enabled }}",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    G2bLogo(44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("GestuBernS", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                        Text(
+                            "${gestures.size} gestos · ${gestures.count { it.enabled }} activos",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            if (problem != null) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenStatus() },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    ) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                            Column(Modifier.padding(start = 12.dp)) {
-                                Text(problem, color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.SemiBold)
-                                Text("Tocá para arreglarlo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            // ---- Último gesto y estado real del motor ----
+            item {
+                val running = problem == null && engine.listening
+                GlassPanel(
+                    Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el estado") { onOpenStatus() }
+                        .semantics(mergeDescendants = true) {},
+                    padding = 16.dp, spacing = 12.dp, raised = true,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Último gesto", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                        )
+                        StatusPill(
+                            active = running,
+                            text = when {
+                                running -> "Motor activo"
+                                problem != null -> problem
+                                else -> engine.state
+                            },
+                        )
+                    }
+                    if (last.isBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(active = false, size = 52.dp) {
+                                Icon(Icons.Filled.TouchApp, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text("Todavía no detecté ninguno", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (running) "Probá un gesto en cualquier pantalla y aparece acá." else "Tocá para ver qué le falta al motor.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        val match = remember(last, gestures) { lastMatch(last, gestures) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(size = 52.dp) {
+                                GestureGlyph(match?.second, size = 36.dp, line = MaterialTheme.colorScheme.onSurface)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(last.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    match?.first?.let { "→ " + it.action.describe() } ?: "Sin gesto asignado",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (match?.first != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
@@ -107,17 +166,29 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                     OutlinedTextField(
                         value = query, onValueChange = { query = it }, singleLine = true,
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        placeholder = { Text("Buscar") },
-                        shape = RoundedCornerShape(28.dp),
+                        placeholder = { Text("Buscar gesto o acción") },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
+            item {
+                Text(
+                    "Tus gestos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                )
+            }
             if (gestures.isEmpty()) {
                 item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Todavía no tenés gestos", style = MaterialTheme.typography.titleMedium)
-                        Hint("Tocá NUEVO para crear el primero.")
+                    GlassPanel(Modifier.fillMaxWidth(), padding = 24.dp) {
+                        Text("Todavía no tenés gestos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Spacer(Modifier.height(4.dp))
+                        Hint("Tocá «Nuevo gesto» para crear el primero.")
                     }
                 }
             }
@@ -125,37 +196,14 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
                 val k = it.kindOrNull
                 it.action.describe().contains(query, true) || (k?.label?.contains(query, true) == true) || "${it.fingers}" == query.trim()
             }
-            items(shown, key = { it.id }) { g ->
-                val k = g.kindOrNull
-                ListItem(
-                    modifier = Modifier.clickable { editor = g.id },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    leadingContent = { GestureBadge(g.fingers, k, g.enabled) },
-                    headlineContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (ActionType.of(g.action.type) != ActionType.NONE) {
-                                ActionIcon(g.action, 22.dp)
-                                Text("  ")
-                            }
-                            Text(
-                                if (ActionType.of(g.action.type) == ActionType.NONE) "Solo acciones por app" else g.action.describe(),
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    },
-                    supportingContent = {
-                        Text(g.shortLabel() + if (g.perApp.isNotEmpty()) " · ${g.perApp.size} apps aparte" else "")
-                    },
-                    trailingContent = { Switch(checked = g.enabled, onCheckedChange = { Repo.setGestureEnabled(g.id, it) }) },
-                )
-            }
+            items(shown, key = { it.id }) { g -> GestureRow(g) { editor = g.id } }
         }
 
-        ExtendedFloatingActionButton(
+        GradientButton(
+            text = "Nuevo gesto",
+            icon = Icons.Filled.Add,
             onClick = { editor = "" },
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("NUEVO", fontWeight = FontWeight.Bold) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
         )
     }
 
@@ -170,4 +218,64 @@ fun GesturesScreen(onOpenStatus: () -> Unit) {
             onDelete = { Repo.deleteGesture(id); editor = null },
         )
     }
+}
+
+/** Una fila de la lista: ícono de la acción, nombre, dedos, movimiento e interruptor. */
+@Composable
+private fun GestureRow(g: GestureDef, onClick: () -> Unit) {
+    val k = g.kindOrNull
+    val none = ActionType.of(g.action.type) == ActionType.NONE
+    val title = if (none) "Solo acciones por app" else g.action.describe()
+    val detail = buildString {
+        append(if (g.fingers == 1) "1 dedo" else "${g.fingers} dedos")
+        append(" · ")
+        append(k?.let { "${it.symbol} ${it.label}" } ?: "sin movimiento")
+        g.areaEnum.takeIf { it != Area.ANYWHERE }?.let { append(" · ${it.label.lowercase()}") }
+        if (g.perApp.isNotEmpty()) append(" · ${g.perApp.size} apps aparte")
+    }
+    GlassPanel(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+            .clickable(onClickLabel = "Editar") { onClick() },
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp).alpha(if (g.enabled) 1f else 0.55f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(active = g.enabled) {
+                if (none) GestureGlyph(k, size = 30.dp, line = MaterialTheme.colorScheme.onSurface)
+                else ActionIcon(g.action, 24.dp, tint = if (g.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FingerDots(g.fingers, if (g.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(6.dp))
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = g.enabled,
+                onCheckedChange = { Repo.setGestureEnabled(g.id, it) },
+                modifier = Modifier.semantics { contentDescription = if (g.enabled) "Desactivar $title" else "Activar $title" },
+            )
+        }
+    }
+}
+
+/** Puntitos: uno por dedo. */
+@Composable
+fun FingerDots(n: Int, color: androidx.compose.ui.graphics.Color, dot: androidx.compose.ui.unit.Dp = 5.dp) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        repeat(n.coerceIn(1, 5)) { Box(Modifier.size(dot).clip(CircleShape).background(color)) }
+    }
+}
+
+/** Busca qué gesto del usuario corresponde a la descripción "3 dedos ↑ deslizar arriba". */
+private fun lastMatch(last: String, gestures: List<GestureDef>): Pair<GestureDef?, Kind?>? {
+    val fingers = last.substringBefore(' ').toIntOrNull() ?: return null
+    val kind = Kind.entries.firstOrNull { last.contains(" ${it.symbol} ") } ?: return null
+    return gestures.firstOrNull { it.enabled && it.fingers == fingers && it.kind == kind.name } to kind
 }

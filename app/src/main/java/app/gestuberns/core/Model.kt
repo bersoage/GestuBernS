@@ -27,9 +27,9 @@ data class AppSettings(
     /** AUTO, LIGHT, NAVY, CHARCOAL u OLED. */
     val background: String = "AUTO",
     /** Estilo oscuro que se usa en AUTO cuando el sistema está en modo oscuro. */
-    val darkStyle: String = "NAVY",
-    /** Índice en la paleta; [CUSTOM_ACCENT] = color propio ([customHue]). */
-    val accent: Int = 1,
+    val darkStyle: String = "GLASS",
+    /** Índice en la paleta; [CUSTOM_ACCENT] = color propio ([customHue]). 8 = amarillo del logo. */
+    val accent: Int = 8,
     val customHue: Float = 200f,
     /** Material You: tomar los colores del fondo de pantalla (Android 12+). */
     val dynamicColor: Boolean = false,
@@ -153,7 +153,7 @@ data class GestureDef(
 
 @Serializable
 data class Config(
-    val version: Int = 3,
+    val version: Int = 4,
     val settings: AppSettings = AppSettings(),
     /** Los gestos del usuario, en el orden en que los creó. */
     val items: List<GestureDef> = Defaults.items,
@@ -172,16 +172,29 @@ data class Config(
     fun launchpad(id: String): Launchpad? = launchpads.firstOrNull { it.id == id }
     fun folder(id: String): Folder? = folders.firstOrNull { it.id == id }
 
-    fun migrated(): Config =
-        if (version < 2 && gestures.isNotEmpty()) copy(
-            version = 3,
+    fun migrated(): Config {
+        var c = if (version < 2 && gestures.isNotEmpty()) copy(
             items = gestures.mapNotNull { (k, a) ->
                 val f = k.substringBefore(':').toIntOrNull() ?: return@mapNotNull null
                 GestureDef(fingers = f, kind = k.substringAfter(':'), action = a)
             },
-            gestures = emptyMap(),
-            qappGroups = Qapp.sorted(qappGroups),
-        ) else copy(version = 3, gestures = emptyMap(), qappGroups = Qapp.sorted(qappGroups))
+        ) else this
+        // Versión 4 (vidrio ahumado): quien tenía los colores de fábrica pasa al diseño nuevo.
+        // Lo que alguien eligió a mano no se toca.
+        if (version < 4) {
+            val st = c.settings
+            c = c.copy(
+                settings = st.copy(
+                    darkStyle = if (st.darkStyle == "NAVY") "GLASS" else st.darkStyle,
+                    accent = if (st.accent == 1) 8 else st.accent,
+                ),
+                launchpads = c.launchpads.map { lp ->
+                    if (lp.bgColor == 0xFFF2F2F2 && lp.textColor == 0xFF222222) lp.copy(bgColor = Launchpad.GLASS_BG, textColor = Launchpad.GLASS_TEXT) else lp
+                },
+            )
+        }
+        return c.copy(version = 4, gestures = emptyMap(), qappGroups = Qapp.sorted(c.qappGroups))
+    }
 }
 
 // ---------------- Launchpad ----------------
@@ -246,10 +259,10 @@ data class Launchpad(
     val padding: Int = 14,
     val corner: Int = 24,
     /** Color de fondo ARGB (sin la transparencia, que va aparte). */
-    val bgColor: Long = 0xFFF2F2F2,
+    val bgColor: Long = GLASS_BG,
     /** Opacidad del fondo, 0..100. */
     val bgOpacity: Int = 88,
-    val textColor: Long = 0xFF222222,
+    val textColor: Long = GLASS_TEXT,
     val animation: Boolean = true,
     /** Oscurecer lo que queda atrás. */
     val dim: Boolean = true,
@@ -259,7 +272,13 @@ data class Launchpad(
     val qappGroupIds: List<String> = emptyList(),
     /** Color de la franja de Q'App (ARGB). */
     val qappColor: Long = 0xFF1F4268,
-)
+) {
+    companion object {
+        /** Vidrio ahumado: grafito y texto marfil (los de fábrica desde la versión 4). */
+        const val GLASS_BG: Long = 0xFF1C1D22
+        const val GLASS_TEXT: Long = 0xFFF4EFE3
+    }
+}
 
 /** Un grupo de Q'App (copia: el original lo maneja Q'App). */
 @Serializable

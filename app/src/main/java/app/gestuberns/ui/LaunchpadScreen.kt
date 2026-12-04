@@ -110,7 +110,7 @@ fun LaunchpadScreen() {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Launchpad", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("Launchpad", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 Hint("Una ventana flotante con tus apps, accesos directos, acciones y carpetas. Para abrirlo con un gesto: Gestos → NUEVO → Acción → Abrir launchpad.")
             }
         }
@@ -363,14 +363,14 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
 }
 
 private val BgColors = listOf(
-    0xFFF2F2F2, 0xFFFFFFFF, 0xFFFFF3D6, 0xFFFFD36B, 0xFF1E1E1E, 0xFF000000, 0xFF0C1830, 0xFF2F5E8E, 0xFF2E4A3A, 0xFF4A2E4A,
+    0xFF1C1D22, 0xFFF2F2F2, 0xFFFFFFFF, 0xFFFFF3D6, 0xFFFFD36B, 0xFF1E1E1E, 0xFF000000, 0xFF0C1830, 0xFF2F5E8E, 0xFF2E4A3A, 0xFF4A2E4A,
 )
 private val QappColors = listOf(
     0xFF1F4268, 0xFF16324F, 0xFF3478D4, 0xFFD6E4F5, 0xFFECF6FF, 0xFF12463A, 0xFF3A2A6B, 0xFF6B2E12, 0xFF5A4300, 0xFF2A3646,
 )
 
 private val TextColors = listOf(
-    0xFF222222, 0xFF000000, 0xFFFFFFFF, 0xFF8A8A8A, 0xFFFFC107, 0xFFFF8F00, 0xFF3FD0F5, 0xFF8FD39A,
+    0xFFF4EFE3, 0xFF222222, 0xFF000000, 0xFFFFFFFF, 0xFF8A8A8A, 0xFFFFC107, 0xFFFF8F00, 0xFF3FD0F5, 0xFF8FD39A,
 )
 
 @OptIn(ExperimentalLayoutApi::class)

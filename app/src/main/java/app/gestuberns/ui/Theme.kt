@@ -31,11 +31,20 @@ val Accents: List<Triple<String, Color, Color>> = listOf(
     Triple("Naranja", Color(0xFFB4531F), Color(0xFFF7B48A)),
     Triple("Rojo", Color(0xFFB3261E), Color(0xFFFFB4AB)),
     Triple("Dorado", Color(0xFF8A6A12), Color(0xFFE8C66A)),
+    // El amarillo del logo (va al final para no correr los colores que ya eligió la gente)
+    Triple("Sol", Color(0xFF8A5A00), Color(0xFFFFC21A)),
 )
+
+/** Índice del amarillo del logo en [Accents]: el de fábrica. */
+const val SUN_ACCENT = 8
+
+/** Orden en que se muestran los colores (el del logo primero). */
+val AccentOrder: List<Int> = listOf(SUN_ACCENT) + (0 until SUN_ACCENT)
 
 /** Fondos disponibles (nombre interno → nombre para mostrar). */
 val BackgroundNames = linkedMapOf(
     "AUTO" to "Según el sistema",
+    "GLASS" to "Vidrio ahumado",
     "LIGHT" to "Claro",
     "NAVY" to "Azul noche",
     "CHARCOAL" to "Gris carbón",
@@ -47,7 +56,18 @@ private data class Bg(
     val text: Color, val sub: Color, val outline: Color, val outlineVariant: Color,
 )
 
+/** Estilos oscuros para "según el sistema". */
+val DarkStyleNames = linkedMapOf(
+    "GLASS" to "Vidrio ahumado",
+    "NAVY" to "Azul noche",
+    "CHARCOAL" to "Gris carbón",
+    "OLED" to "Negro OLED",
+)
+
 private val Backgrounds = mapOf(
+    // Vidrio ahumado: grafito, capas de gris humo, texto marfil
+    "GLASS" to Bg(Color(0xFF111215), Color(0xFF0C0D0F), Color(0xFF18191D), Color(0xFF1C1D22), Color(0xFF24252B), Color(0xFF2E2F36),
+        Color(0xFFF4EFE3), Color(0xFFA9A8AD), Color(0xFF5E5F66), Color(0xFF34353C)),
     "LIGHT" to Bg(Color(0xFFF0F6FC), Color.White, Color.White, Color(0xFFE6EEF7), Color(0xFFE1EBF6), Color(0xFFD8E3F0),
         Color(0xFF14202C), Color(0xFF56626F), Color(0xFF8A97A6), Color(0xFFC5CED8)),
     "NAVY" to Bg(Color(0xFF0C1830), Color(0xFF0A1428), Color(0xFF162646), Color(0xFF10203E), Color(0xFF1C2E52), Color(0xFF26395F),
@@ -68,7 +88,7 @@ fun accentPair(s: AppSettings): Pair<Color, Color> =
     }
 
 private fun scheme(style: String, s: AppSettings): ColorScheme {
-    val bg = Backgrounds[style] ?: Backgrounds.getValue("NAVY")
+    val bg = Backgrounds[style] ?: Backgrounds.getValue("GLASS")
     val (aLight, aDark) = accentPair(s)
     return if (style == "LIGHT") lightColorScheme(
         primary = aLight, onPrimary = Color.White,
