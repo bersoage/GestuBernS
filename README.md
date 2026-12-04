@@ -39,19 +39,25 @@ Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS
 | 🔄 **Se actualiza sola** | Busca betas nuevas en GitHub y, con root o Shizuku, las instala sin preguntar. |
 | 🛡️ **Se mantiene viva** | Se reactiva sola si HyperOS la mata y al reiniciar el celular. |
 
-## ❄️ Mejor con Q'App
+## ❄️ Mejor con Q'app
 
-GestuBernS y **[Q'App (QarentenApp)](https://github.com/bersoage/QarentenApp)** son apps separadas, del mismo autor,
+GestuBernS y **[Q'app (QuarentenApp)](https://github.com/bersoage/QarentenApp)** son apps separadas, del mismo autor,
 que juntas cambian cómo usás el celular:
 
-- **Q'App** congela las apps que casi no usás: no gastan batería ni memoria, no escuchan el micrófono,
+- **Q'app** congela las apps que casi no usás: no gastan batería ni memoria, no escuchan el micrófono,
   no leen la pantalla ni te llenan de publicidad, ofertas o mensajitos.
 - **GestuBernS** te las abre en el momento en que las necesitás, con un gesto o desde el **launchpad**,
   que funciona como un launcher a mano en cualquier pantalla.
 
+Cómo trabajan juntas:
+
+- **Grupos por gesto:** elegí *Acción → Grupo de Q'app* y un gesto te descongela y abre todo un grupo (Bancos, Juegos, Trabajo…).
+- **Franja de Q'app en el launchpad:** abajo de todo, con los íconos de tus grupos (los mismos íconos pastel de Q'app). Un toque y el grupo se abre.
+- **Sincronización:** importá los grupos desde la pestaña Launchpad o desde un backup de Q'app. Con root se actualizan solos cada vez que abrís el launchpad, y siempre quedan en orden alfabético.
+
 Tener 100 apps instaladas, pero ninguna molestando de fondo. Las dos son gratis y sin anuncios.
 
-<p align="center"><a href="https://github.com/bersoage/QarentenApp/releases/latest"><b>⬇️ Conseguir Q'App</b></a></p>
+<p align="center"><a href="https://github.com/bersoage/QarentenApp/releases/latest"><b>⬇️ Conseguir Q'app</b></a></p>
 
 ## 🔐 Root, Shizuku o accesibilidad
 
