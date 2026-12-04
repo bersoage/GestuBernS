@@ -153,7 +153,7 @@ data class GestureDef(
 
 @Serializable
 data class Config(
-    val version: Int = 4,
+    val version: Int = 5,
     val settings: AppSettings = AppSettings(),
     /** Los gestos del usuario, en el orden en que los creó. */
     val items: List<GestureDef> = Defaults.items,
@@ -193,7 +193,9 @@ data class Config(
                 },
             )
         }
-        return c.copy(version = 4, gestures = emptyMap(), qappGroups = Qapp.sorted(c.qappGroups))
+        // Versión 5 (Q'app pastel): la franja de Q'app de fábrica (azul marino) pasa al lavanda oscuro de la Q'app nueva.
+        if (version < 5) c = c.copy(launchpads = c.launchpads.map { lp -> if (lp.qappColor == 0xFF1F4268) lp.copy(qappColor = Launchpad.QAPP_BAND) else lp })
+        return c.copy(version = 5, gestures = emptyMap(), qappGroups = Qapp.sorted(c.qappGroups))
     }
 }
 
@@ -271,11 +273,13 @@ data class Launchpad(
     /** Qué grupos de Q'App mostrar en este launchpad (vacío = todos). */
     val qappGroupIds: List<String> = emptyList(),
     /** Color de la franja de Q'App (ARGB). */
-    val qappColor: Long = 0xFF1F4268,
+    val qappColor: Long = Launchpad.QAPP_BAND,
 ) {
     companion object {
         /** Vidrio ahumado: grafito y texto marfil (los de fábrica desde la versión 4). */
         const val GLASS_BG: Long = 0xFF1C1D22
+        /** Franja de Q'app de fábrica: el lavanda oscuro de Q'app pastel. */
+        const val QAPP_BAND: Long = 0xFF302A3D
         const val GLASS_TEXT: Long = 0xFFF4EFE3
     }
 }
