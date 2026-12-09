@@ -233,6 +233,16 @@ fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScr
                 AppLogo(120.dp)
             }
         }
+
+        // ☕ Invitame un cafecito (2026-12-09): solo acá, sin avisos ni recordatorios (REGLAS.md, regla 6).
+        SectionCard("☕ Invitame un cafecito") {
+            Text("GestuBernS es gratis y sin publicidad. Si te sirve, podés invitarme un café.")
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { Updater.openInBrowser(ctx, "https://cafecito.app/bersoage") }) { Text("Cafecito") }
+                OutlinedButton(onClick = { Updater.openInBrowser(ctx, "https://paypal.me/bersoage") }) { Text("PayPal") }
+            }
+            Hint("Cafecito: Argentina, con Mercado Pago · PayPal: resto del mundo, con tarjeta")
+        }
     }
 
     if (pickDevice) {
