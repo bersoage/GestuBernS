@@ -36,6 +36,9 @@ Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS
 </p>
 <p align="center"><sub>Tus gestos · Editor con vista previa · Launchpad con la franja de Q'app · Estado · Ajustes</sub></p>
 
+## 🌍 En 13 idiomas
+English, Español, Português (Brasil), 简体中文, 日本語, 한국어, Deutsch, Français, Italiano, Русский, Türkçe, Bahasa Indonesia e हिन्दी. Sigue el idioma del teléfono, o elige uno en **Ajustes › Idioma**: busca el ícono de traducción (dos globos, 文 y A), así lo encuentras aunque los menús estén en un idioma que no entiendes. ¿Encontraste una traducción mala? Toca **¿Error de traducción?** en Ajustes, o [abre un issue](https://github.com/bersoage/GestuBernS/issues).
+
 ## ✨ Qué hace
 
 | | |
@@ -114,6 +117,7 @@ En **Estado** hay botones directos para cada uno de estos ajustes:
 - [x] Modo sin accesibilidad (como GMD) y tiras de borde sin root
 - [x] **Launchpad** flotante: carpetas, recientes, secciones, accesos directos, tamaños, posiciones, colores y transparencia
 - [x] Íconos dibujados para cada gesto y cada acción, triple toque
+- [x] 13 idiomas, con selector en Ajustes
 - [ ] App anterior/siguiente con animación
 - [ ] Gestos **dibujados** (letras y formas)
 - [ ] **Transferencia táctil**: que la app de abajo no reciba el gesto (root)

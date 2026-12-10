@@ -35,7 +35,8 @@ new Android (32-bit binaries, old permissions, `targetSdk 25`). GestuBernS is bu
   <img src="docs/capturas/ajustes.png" width="19%" alt="Settings">
 </p>
 <p align="center"><sub>Your gestures · Editor with live preview · Launchpad with the Q'app strip · Status · Settings</sub></p>
-<p align="center"><sub>The app is in Spanish for now; English and more languages are on the way.</sub></p>
+## 🌍 In 13 languages
+English, Español, Português (Brasil), 简体中文, 日本語, 한국어, Deutsch, Français, Italiano, Русский, Türkçe, Bahasa Indonesia and हिन्दी. It follows your phone's language, or pick one in **Settings › Language** — look for the translate icon (two speech bubbles, 文 and A), so you can find it even if the menus are in a language you can't read. Spotted a bad translation? Tap **Translation mistake?** in Settings, or [open an issue](https://github.com/bersoage/GestuBernS/issues).
 
 ## ✨ What it does
 
@@ -115,7 +116,7 @@ From then on, updates arrive by themselves.
 - [x] No-accessibility mode (like GMD) and edge strips without root
 - [x] Floating **launchpad**: folders, recents, sections, shortcuts, sizes, positions, colors and transparency
 - [x] Drawn icons for every gesture and action, triple tap
-- [ ] English and 12 more languages
+- [x] 13 languages, with a picker in Settings
 - [ ] Animated previous/next app
 - [ ] **Drawn** gestures (letters and shapes)
 - [ ] **Touch passthrough**: the app underneath doesn't receive the gesture (root)
