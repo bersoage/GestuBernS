@@ -1,5 +1,8 @@
 package app.gestuberns.core
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import android.content.Intent
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -39,9 +42,9 @@ object Qapp {
     /** Con root, lee los grupos directo de Q'App. Devuelve los grupos o, si falla, por qué. Bloquea. */
     fun readWithRootDetailed(): Pair<List<QGroup>?, String> {
         val mode = Shell.detect(forceRoot = true)
-        if (mode != Mode.ROOT) return null to "GestuBernS no tiene root (modo: ${mode.label}). Sin root, usá un backup de Q'app."
+        if (mode != Mode.ROOT) return null to t(R.string.qapp_no_root, mode.label)
         val path = Shell.run(Mode.ROOT, "pm path $PKG", 8000)
-        if (!path.output.contains("package:")) return null to "Q'app ($PKG) no está instalada en este usuario."
+        if (!path.output.contains("package:")) return null to t(R.string.qapp_not_installed, PKG)
         // Desde Android 11 cada app ve solo su carpeta de datos, y la shell root hereda ese aislamiento:
         // hay que leer el archivo desde el espacio global del sistema (el de init).
         val file = "/data/data/$PKG/files/config.json"
@@ -52,8 +55,8 @@ object Qapp {
                 "nsenter -t 1 -m -- cat $file 2>/dev/null && exit 0; echo NOFILE",
             8000,
         )
-        if (r.output.trim() == "NOFILE") return null to "Q'app está instalada pero todavía no guardó su configuración (abrila una vez y creá un grupo)."
-        val g = parseGroups(r.output) ?: return null to "No entendí la configuración de Q'app: ${r.output.take(80)}"
+        if (r.output.trim() == "NOFILE") return null to t(R.string.qapp_no_config)
+        val g = parseGroups(r.output) ?: return null to t(R.string.qapp_bad_config, r.output.take(80))
         return g to ""
     }
 

@@ -1,23 +1,29 @@
 package app.gestuberns.engine
 
+import app.gestuberns.t
+
+import app.gestuberns.R
+
 /** Los tipos de gesto que reconoce el motor. */
-enum class Kind(val label: String, val symbol: String) {
-    UP("Deslizar arriba", "↑"),
-    DOWN("Deslizar abajo", "↓"),
-    LEFT("Deslizar a la izquierda", "←"),
-    RIGHT("Deslizar a la derecha", "→"),
-    UP_LEFT("Diagonal arriba-izquierda", "↖"),
-    UP_RIGHT("Diagonal arriba-derecha", "↗"),
-    DOWN_LEFT("Diagonal abajo-izquierda", "↙"),
-    DOWN_RIGHT("Diagonal abajo-derecha", "↘"),
-    PINCH_IN("Pellizcar (juntar dedos)", "⤡"),
-    PINCH_OUT("Separar dedos", "⤢"),
-    ROTATE_CW("Girar en sentido horario", "↻"),
-    ROTATE_CCW("Girar en sentido antihorario", "↺"),
-    TAP("Toque", "•"),
-    DOUBLE_TAP("Doble toque", "••"),
-    TRIPLE_TAP("Triple toque", "•••"),
-    LONG_PRESS("Mantener apretado", "◉");
+enum class Kind(@androidx.annotation.StringRes private val labelId: Int, val symbol: String) {
+    UP(R.string.k_up, "↑"),
+    DOWN(R.string.k_down, "↓"),
+    LEFT(R.string.k_left, "←"),
+    RIGHT(R.string.k_right, "→"),
+    UP_LEFT(R.string.k_ul, "↖"),
+    UP_RIGHT(R.string.k_ur, "↗"),
+    DOWN_LEFT(R.string.k_dl, "↙"),
+    DOWN_RIGHT(R.string.k_dr, "↘"),
+    PINCH_IN(R.string.k_pinch_in, "⤡"),
+    PINCH_OUT(R.string.k_pinch_out, "⤢"),
+    ROTATE_CW(R.string.k_cw, "↻"),
+    ROTATE_CCW(R.string.k_ccw, "↺"),
+    TAP(R.string.k_tap, "•"),
+    DOUBLE_TAP(R.string.k_double, "••"),
+    TRIPLE_TAP(R.string.k_triple, "•••"),
+    LONG_PRESS(R.string.k_long, "◉");
+
+    val label: String get() = t(labelId)
 
     val isDiagonal get() = this == UP_LEFT || this == UP_RIGHT || this == DOWN_LEFT || this == DOWN_RIGHT
 }
@@ -36,7 +42,7 @@ data class Gesture(
     val startY: Float = 0.5f,
 ) {
     val key: String get() = key(fingers, kind)
-    fun describe(): String = "$fingers dedos ${kind.symbol} ${kind.label.lowercase()}"
+    fun describe(): String = t(R.string.gesture_describe, fingers, kind.symbol, kind.label.lowercase())
 
     companion object {
         const val MIN_FINGERS = 1

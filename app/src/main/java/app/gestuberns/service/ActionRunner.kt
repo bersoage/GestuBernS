@@ -1,5 +1,8 @@
 package app.gestuberns.service
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import android.accessibilityservice.AccessibilityService
 import android.app.NotificationManager
 import android.content.Context
@@ -63,15 +66,15 @@ class ActionRunner(private val svc: Context) {
             ActionType.SPLIT_SCREEN -> splitScreen()
 
             ActionType.LAUNCH_APP -> launch(spec.arg)
-            ActionType.PREVIOUS_APP -> Brain.previousAppTarget()?.let { launch(it) } ?: Brain.toast("No hay app anterior")
+            ActionType.PREVIOUS_APP -> Brain.previousAppTarget()?.let { launch(it) } ?: Brain.toast(t(R.string.no_previous_app))
             ActionType.KILL_APP -> {
                 val pkg = Brain.foregroundPkg
                 if (pkg.isEmpty() || Brain.isLauncher(pkg) || pkg == svc.packageName) {
-                    Brain.toast("No hay ninguna app para cerrar")
+                    Brain.toast(t(R.string.no_app_to_close))
                 } else {
                     global(AccessibilityService.GLOBAL_ACTION_HOME, "input keyevent 3")
                     shell("am force-stop $pkg")
-                    Brain.toast("Cerré $pkg")
+                    Brain.toast(t(R.string.closed_pkg, pkg))
                 }
             }
 
@@ -84,31 +87,31 @@ class ActionRunner(private val svc: Context) {
 
             ActionType.FLASHLIGHT -> {
                 val id = torchId
-                if (id == null) { Brain.toast("Este celular no tiene linterna"); return }
-                runCatching { torch.setTorchMode(id, !torchOn) }.onFailure { Brain.toast("La cámara está ocupada") }
+                if (id == null) { Brain.toast(t(R.string.no_flashlight)); return }
+                runCatching { torch.setTorchMode(id, !torchOn) }.onFailure { Brain.toast(t(R.string.camera_busy)) }
             }
             ActionType.WIFI -> {
                 val on = runCatching { svc.getSystemService(WifiManager::class.java).isWifiEnabled }.getOrDefault(false)
                 shell("svc wifi ${if (on) "disable" else "enable"}")
-                Brain.toast(if (on) "WiFi apagado" else "WiFi prendido")
+                Brain.toast(if (on) t(R.string.wifi_off) else t(R.string.wifi_on))
             }
             ActionType.BLUETOOTH -> {
                 val on = globalOn("bluetooth_on")
                 val v = if (on) "disable" else "enable"
                 shell("svc bluetooth $v || cmd bluetooth_manager $v")
-                Brain.toast(if (on) "Bluetooth apagado" else "Bluetooth prendido")
+                Brain.toast(if (on) t(R.string.bt_off) else t(R.string.bt_on))
             }
             ActionType.MOBILE_DATA -> {
                 val on = globalOn("mobile_data")
                 shell("svc data ${if (on) "disable" else "enable"}")
-                Brain.toast(if (on) "Datos apagados" else "Datos prendidos")
+                Brain.toast(if (on) t(R.string.data_off) else t(R.string.data_on))
             }
             ActionType.AUTO_ROTATE -> {
                 val on = runCatching {
                     Settings.System.getInt(svc.contentResolver, Settings.System.ACCELEROMETER_ROTATION) == 1
                 }.getOrDefault(false)
                 shell("settings put system accelerometer_rotation ${if (on) 0 else 1}")
-                Brain.toast(if (on) "Rotación bloqueada" else "Rotación automática")
+                Brain.toast(if (on) t(R.string.rotation_locked) else t(R.string.auto_rotate))
             }
             ActionType.DND -> {
                 val on = runCatching {
@@ -116,7 +119,7 @@ class ActionRunner(private val svc: Context) {
                         NotificationManager.INTERRUPTION_FILTER_ALL
                 }.getOrDefault(false)
                 shell("cmd notification set_dnd ${if (on) "off" else "on"}")
-                Brain.toast(if (on) "No molestar: apagado" else "No molestar: prendido")
+                Brain.toast(if (on) t(R.string.dnd_off) else t(R.string.dnd_on))
             }
 
             ActionType.KEYEVENT -> spec.arg.trim().takeIf { it.isNotEmpty() }?.let { shell("input keyevent ${Shell.quote(it)}") }
@@ -140,13 +143,13 @@ class ActionRunner(private val svc: Context) {
             ActionType.QAPP_GROUP -> startIntent(app.gestuberns.core.Qapp.groupIntent(spec.arg))
             ActionType.SHORTCUT -> {
                 val i = runCatching { Intent.parseUri(spec.arg, Intent.URI_INTENT_SCHEME) }.getOrNull()
-                if (i == null) Brain.toast("El acceso directo está roto") else startIntent(i)
+                if (i == null) Brain.toast(t(R.string.shortcut_broken)) else startIntent(i)
             }
 
             ActionType.PAUSE_GESTURES -> {
                 val paused = !Repo.settings.paused
                 Repo.updateSettings(backup = false) { it.copy(paused = paused) }
-                Brain.toast(if (paused) "Gestos en pausa" else "Gestos activos")
+                Brain.toast(if (paused) t(R.string.gestures_paused) else t(R.string.gestures_on))
             }
             ActionType.OPEN_GESTUBERNS -> launch(svc.packageName)
         }
@@ -165,10 +168,10 @@ class ActionRunner(private val svc: Context) {
 
     /** Por qué no anduvo una acción que necesita la accesibilidad. */
     private fun a11yProblem(serviceRunning: Boolean): String = when {
-        serviceRunning -> "HyperOS rechazó la acción"
+        serviceRunning -> t(R.string.hyperos_refused)
         Repo.settings.serviceMode == ServiceMode.NO_A11Y ->
-            "Esta acción necesita el servicio de accesibilidad, y estás en modo «Sin accesibilidad» (Ajustes → Motor)"
-        else -> "El servicio de accesibilidad no está corriendo: activalo en la pestaña Estado"
+            t(R.string.needs_a11y_mode)
+        else -> t(R.string.a11y_not_running)
     }
 
     /**
@@ -184,7 +187,7 @@ class ActionRunner(private val svc: Context) {
                 Shell.run(mode, "input keycombination KEYCODE_META_LEFT KEYCODE_CTRL_LEFT KEYCODE_DPAD_LEFT").ok
             ) return@execute
             Brain.toast(
-                if (a != null) "HyperOS no dejó dividir la pantalla (ni con la accesibilidad ni con el atajo de teclado)"
+                if (a != null) t(R.string.split_refused)
                 else a11yProblem(false)
             )
         }
@@ -200,7 +203,7 @@ class ActionRunner(private val svc: Context) {
      */
     private fun launch(pkg: String) {
         val i = svc.packageManager.getLaunchIntentForPackage(pkg)
-        if (i == null) { Brain.toast("No encontré la app $pkg"); return }
+        if (i == null) { Brain.toast(t(R.string.app_not_found, pkg)); return }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         val a = Brain.a11y
         if (a != null && runCatching { a.startActivity(i); true }.getOrDefault(false)) return
@@ -214,12 +217,12 @@ class ActionRunner(private val svc: Context) {
                         "-c android.intent.category.LAUNCHER -f 0x10200000",
                 ).ok
                 if (!ok && runCatching { svc.startActivity(i); true }.getOrDefault(false).not()) {
-                    Brain.toast("No pude abrir la app: activá el servicio de accesibilidad o root/Shizuku")
+                    Brain.toast(t(R.string.cant_open_app_a11y))
                 }
             }
             return
         }
-        runCatching { svc.startActivity(i) }.onFailure { Brain.toast("No pude abrir la app") }
+        runCatching { svc.startActivity(i) }.onFailure { Brain.toast(t(R.string.cant_open_app)) }
     }
 
     /**
@@ -234,7 +237,7 @@ class ActionRunner(private val svc: Context) {
             val mode = Shell.detect()
             val ok = mode != Mode.NONE && Shell.run(mode, "am start ${Shell.quote(i.toUri(Intent.URI_INTENT_SCHEME))}").ok
             if (!ok && !runCatching { svc.startActivity(i); true }.getOrDefault(false)) {
-                Brain.toast("No pude abrirlo: activá el servicio de accesibilidad o root/Shizuku")
+                Brain.toast(t(R.string.cant_open_it_a11y))
             }
         }
     }
@@ -258,15 +261,15 @@ class ActionRunner(private val svc: Context) {
             .putExtra("version_number", "1.1")
             .putExtra("task_name", task)
             .putExtra("task_priority", 5)
-        runCatching { svc.sendBroadcast(i) }.onFailure { Brain.toast("No pude hablar con Tasker") }
+        runCatching { svc.sendBroadcast(i) }.onFailure { Brain.toast(t(R.string.tasker_failed)) }
     }
 
     private fun shell(command: String, showErrors: Boolean = false) {
         bg.execute {
             val mode = Shell.detect()
-            if (mode == Mode.NONE) { Brain.toast("Esta acción necesita root o Shizuku"); return@execute }
+            if (mode == Mode.NONE) { Brain.toast(t(R.string.needs_root)); return@execute }
             val r = Shell.run(mode, command)
-            if (!r.ok && showErrors) Brain.toast("Falló: ${r.output.take(120).ifBlank { "sin salida" }}")
+            if (!r.ok && showErrors) Brain.toast(t(R.string.failed_named, r.output.take(120).ifBlank { t(R.string.no_output) }))
         }
     }
 }

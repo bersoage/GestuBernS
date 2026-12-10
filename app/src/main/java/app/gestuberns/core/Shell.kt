@@ -1,5 +1,9 @@
 package app.gestuberns.core
 
+import app.gestuberns.t
+
+import app.gestuberns.R
+
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import rikka.shizuku.Shizuku
@@ -11,10 +15,13 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /** Con qué permisos corre el motor: root, Shizuku (usuario "shell" de ADB) o ninguno. */
-enum class Mode(val label: String) { ROOT("Root"), SHIZUKU("Shizuku"), NONE("Ninguno") }
+enum class Mode(private val raw: String) {
+    ROOT("Root"), SHIZUKU("Shizuku"), NONE("");
+    val label: String get() = if (this == NONE) t(R.string.mode_none) else raw
+}
 
 /** Lo que eligió el usuario. */
-enum class ModePref(val label: String) { AUTO("Automático"), ROOT("Root"), SHIZUKU("Shizuku") }
+enum class ModePref(val label: String) { AUTO(t(R.string.automatic)), ROOT("Root"), SHIZUKU("Shizuku") }
 
 data class ShellResult(val ok: Boolean, val output: String)
 
@@ -76,7 +83,7 @@ object Shell {
     fun process(mode: Mode, command: String): Process = when (mode) {
         Mode.ROOT -> Runtime.getRuntime().exec(arrayOf("su", "-c", command))
         Mode.SHIZUKU -> shizukuProcess(arrayOf("sh", "-c", command))
-        Mode.NONE -> throw IllegalStateException("Sin root ni Shizuku")
+        Mode.NONE -> throw IllegalStateException(t(R.string.no_root_shizuku))
     }
 
     /** Shizuku.newProcess es privado desde la API 13: se llama por reflexión. */
@@ -104,7 +111,7 @@ object Shell {
         val p = when (mode) {
             Mode.ROOT -> Runtime.getRuntime().exec(arrayOf("su"))
             Mode.SHIZUKU -> shizukuProcess(arrayOf("sh"))
-            Mode.NONE -> throw IllegalStateException("Sin root ni Shizuku")
+            Mode.NONE -> throw IllegalStateException(t(R.string.no_root_shizuku))
         }
         return Session(mode, p)
     }
@@ -112,11 +119,11 @@ object Shell {
     /** Ejecuta [command] (una línea de shell) y devuelve su salida. Bloquea: llamar fuera del hilo principal. */
     @Synchronized
     fun run(mode: Mode, command: String, timeoutMs: Long = 20_000): ShellResult {
-        if (mode == Mode.NONE) return ShellResult(false, "Sin root ni Shizuku")
+        if (mode == Mode.NONE) return ShellResult(false, t(R.string.no_root_shizuku))
         val s = session?.takeIf { it.mode == mode && it.alive() } ?: runCatching {
             session?.proc?.destroy()
             openSession(mode).also { session = it }
-        }.getOrElse { return ShellResult(false, it.message ?: "No se pudo abrir la shell") }
+        }.getOrElse { return ShellResult(false, it.message ?: t(R.string.shell_open_failed)) }
 
         val n = ++counter
         val mark = "__GB_${n}_"
@@ -146,7 +153,7 @@ object Shell {
             task.get(timeoutMs, TimeUnit.MILLISECONDS)
         } catch (e: TimeoutException) {
             task.cancel(true); s.proc.destroy(); session = null
-            ShellResult(false, "Tardó demasiado")
+            ShellResult(false, t(R.string.timed_out))
         } catch (e: Exception) {
             task.cancel(true); s.proc.destroy(); session = null
             ShellResult(false, e.message ?: "error")

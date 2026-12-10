@@ -1,5 +1,9 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+import app.gestuberns.tp
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -134,10 +138,10 @@ fun GestureEditor(
 
     fun trySave() {
         when {
-            d.kindOrNull == null -> warning = "Falta elegir el movimiento (Gesto → Movimiento)."
-            !hasAction -> warning = "Falta elegir la acción."
+            d.kindOrNull == null -> warning = t(R.string.missing_movement)
+            !hasAction -> warning = t(R.string.missing_action)
             d.fingers == 1 && d.areaEnum == Area.ANYWHERE ->
-                warning = "Con 1 dedo en cualquier lugar el gesto se dispararía con cada toque. Elegí un borde o una zona en Avanzado → Áreas y bordes."
+                warning = t(R.string.one_finger_anywhere)
             else -> onSave(d)
         }
     }
@@ -149,25 +153,25 @@ fun GestureEditor(
 
                 // ---- Barra superior ----
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = { back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.back)) }
                     Text(
                         when (sub) {
-                            Sub.MAIN -> if (isNew) "Nuevo gesto" else "Editar gesto"
+                            Sub.MAIN -> if (isNew) t(R.string.new_gesture) else t(R.string.edit_gesture)
                             Sub.CHOOSER ->
-                                if (target == null) chooser.title() else "Acción en ${appLabel(ctx, target!!)}"
-                            Sub.KIND -> "Movimiento"
-                            Sub.PER_APP -> "Acciones por aplicación"
-                            Sub.PER_APP_PICK -> "Agregar aplicación"
+                                if (target == null) chooser.title() else t(R.string.action_in, appLabel(ctx, target!!))
+                            Sub.KIND -> t(R.string.movement)
+                            Sub.PER_APP -> t(R.string.per_app_actions)
+                            Sub.PER_APP_PICK -> t(R.string.add_application)
                         },
                         style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
                     )
                     if (sub == Sub.MAIN) {
                         if (!isNew) {
                             Box {
-                                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más") }
+                                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = t(R.string.more)) }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                     DropdownMenuItem(
-                                        text = { Text("Borrar gesto") },
+                                        text = { Text(t(R.string.delete_gesture)) },
                                         leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
                                         onClick = { menu = false; pop = Pop.DELETE },
                                     )
@@ -188,7 +192,7 @@ fun GestureEditor(
                     ) }
                     Sub.CHOOSER -> ActionChooser(
                         chooser, currentTargetAction,
-                        noneLabel = if (target != null) "<ninguno> — desactivar el gesto en esta app" else "<ninguno>",
+                        noneLabel = if (target != null) t(R.string.none_disable) else t(R.string.none_tag),
                     ) { spec -> setAction(spec) }
                     Sub.KIND -> KindGrid(d.fingers, d.kindOrNull) { d = d.copy(kind = it.name); sub = Sub.MAIN }
                     Sub.PER_APP -> PerAppPage(
@@ -201,7 +205,7 @@ fun GestureEditor(
                 }
                 if (sub == Sub.MAIN) {
                     GradientButton(
-                        text = "Guardar gesto", icon = Icons.Filled.Check, enabled = canSave,
+                        text = t(R.string.save_gesture), icon = Icons.Filled.Check, enabled = canSave,
                         onClick = { trySave() },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     )
@@ -217,9 +221,9 @@ fun GestureEditor(
     when (pop) {
         Pop.NONE -> Unit
         Pop.FINGERS -> ChoiceDialog(
-            title = "Puntos de contacto",
+            title = t(R.string.touch_points),
             options = (Gesture.MIN_FINGERS..Gesture.MAX_FINGERS).map {
-                it to (if (it == 1) "1 punto de contacto (solo desde un borde o zona)" else "$it puntos de contacto")
+                it to (if (it == 1) t(R.string.touch_point_one) else tp(R.plurals.touch_points_n, it, it))
             },
             selected = d.fingers,
             onPick = { d = d.copy(fingers = it); pop = Pop.NONE },
@@ -227,22 +231,22 @@ fun GestureEditor(
         )
         Pop.AREA -> AlertDialog(
             onDismissRequest = { pop = Pop.NONE },
-            title = { Text("Áreas y bordes") },
+            title = { Text(t(R.string.areas_edges)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Hint("El gesto solo cuenta si empieza en esta zona.")
+                    Hint(t(R.string.area_hint))
                     Area.entries.forEach { a ->
                         RadioRow(a.label, d.areaEnum == a) { d = d.copy(area = a.name) }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    SettingSwitch("Funciona con el teclado abierto", null, d.withKeyboard) { d = d.copy(withKeyboard = it) }
+                    SettingSwitch(t(R.string.works_keyboard), null, d.withKeyboard) { d = d.copy(withKeyboard = it) }
                 }
             },
-            confirmButton = { TextButton(onClick = { pop = Pop.NONE }) { Text("Listo") } },
+            confirmButton = { TextButton(onClick = { pop = Pop.NONE }) { Text(t(R.string.done)) } },
         )
         Pop.PLACES -> AlertDialog(
             onDismissRequest = { pop = Pop.NONE },
-            title = { Text("Funciona en") },
+            title = { Text(t(R.string.works_in)) },
             text = {
                 Column {
                     Place.entries.forEach { p ->
@@ -260,53 +264,53 @@ fun GestureEditor(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { pop = Pop.NONE }) { Text("Listo") } },
+            confirmButton = { TextButton(onClick = { pop = Pop.NONE }) { Text(t(R.string.done)) } },
         )
         Pop.CONDITION -> ChoiceDialog(
-            title = "Ejecutar gesto",
+            title = t(R.string.run_gesture),
             options = listOf(
-                false to "Al soltar los dedos (más seguro)",
-                true to "Inmediatamente: apenas se reconoce, aunque los dedos sigan en la pantalla",
+                false to t(R.string.on_release_safe),
+                true to t(R.string.immediately_long),
             ),
             selected = d.immediate,
-            footer = "«Inmediatamente» se nota en los deslizamientos. Pellizcar, girar y los toques se ejecutan siempre al soltar; «mantener apretado» siempre es inmediato.",
+            footer = t(R.string.immediately_hint),
             onPick = { d = d.copy(immediate = it); pop = Pop.NONE },
             onDismiss = { pop = Pop.NONE },
         )
         Pop.OPTIONS -> AlertDialog(
             onDismissRequest = { pop = Pop.NONE },
-            title = { Text("Opciones avanzadas") },
+            title = { Text(t(R.string.advanced_options)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingSwitch("Ignorar la pausa", "Funciona aunque los gestos estén en pausa", d.ignorePause) { d = d.copy(ignorePause = it) }
-                    SettingSwitch("Aviso", "Vibrar y mostrar el cartel al ejecutarlo", d.feedback) { d = d.copy(feedback = it) }
-                    SettingSwitch("Transferencia táctil", "Que la app de abajo no reciba el gesto. Próximamente (necesita root).", false) {}
+                    SettingSwitch(t(R.string.ignore_pause), t(R.string.ignore_pause_sub), d.ignorePause) { d = d.copy(ignorePause = it) }
+                    SettingSwitch(t(R.string.feedback), t(R.string.feedback_sub), d.feedback) { d = d.copy(feedback = it) }
+                    SettingSwitch(t(R.string.touch_transfer), t(R.string.touch_transfer_sub), false) {}
                 }
             },
-            confirmButton = { TextButton(onClick = { pop = Pop.NONE }) { Text("Listo") } },
+            confirmButton = { TextButton(onClick = { pop = Pop.NONE }) { Text(t(R.string.done)) } },
         )
         Pop.DELETE -> AlertDialog(
             onDismissRequest = { pop = Pop.NONE },
-            title = { Text("¿Borrar este gesto?") },
+            title = { Text(t(R.string.delete_gesture_q)) },
             text = { Text(d.action.describe() + " · " + d.shortLabel()) },
-            confirmButton = { TextButton(onClick = { pop = Pop.NONE; onDelete() }) { Text("Borrar") } },
-            dismissButton = { TextButton(onClick = { pop = Pop.NONE }) { Text("Cancelar") } },
+            confirmButton = { TextButton(onClick = { pop = Pop.NONE; onDelete() }) { Text(t(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { pop = Pop.NONE }) { Text(t(R.string.cancel)) } },
         )
         Pop.DISCARD -> AlertDialog(
             onDismissRequest = { pop = Pop.NONE },
-            title = { Text("¿Salir sin guardar?") },
-            text = { Text("Se pierden los cambios de este gesto.") },
-            confirmButton = { TextButton(onClick = { pop = Pop.NONE; onDismiss() }) { Text("Salir") } },
-            dismissButton = { TextButton(onClick = { pop = Pop.NONE; trySave() }) { Text("Guardar") } },
+            title = { Text(t(R.string.leave_unsaved_q)) },
+            text = { Text(t(R.string.leave_unsaved_text)) },
+            confirmButton = { TextButton(onClick = { pop = Pop.NONE; onDismiss() }) { Text(t(R.string.leave)) } },
+            dismissButton = { TextButton(onClick = { pop = Pop.NONE; trySave() }) { Text(t(R.string.save)) } },
         )
     }
 
     warning?.let { w ->
         AlertDialog(
             onDismissRequest = { warning = null },
-            title = { Text("Falta algo") },
+            title = { Text(t(R.string.something_missing)) },
             text = { Text(w) },
-            confirmButton = { TextButton(onClick = { warning = null }) { Text("Entendido") } },
+            confirmButton = { TextButton(onClick = { warning = null }) { Text(t(R.string.got_it)) } },
         )
     }
 }
@@ -330,8 +334,8 @@ private fun MainPage(
     ) {
         // Básico / Avanzado
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TabButton("Básico", !advanced, Modifier.weight(1f)) { onAdvanced(false) }
-            TabButton("Avanzado", advanced, Modifier.weight(1f)) { onAdvanced(true) }
+            TabButton(t(R.string.basic), !advanced, Modifier.weight(1f)) { onAdvanced(false) }
+            TabButton(t(R.string.advanced), advanced, Modifier.weight(1f)) { onAdvanced(true) }
         }
 
         // Vista previa: cambia con los dedos y el movimiento
@@ -339,17 +343,17 @@ private fun MainPage(
             GesturePreview(d.fingers, d.kindOrNull)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    (if (d.fingers == 1) "1 dedo" else "${d.fingers} dedos") + " · " + (d.kindOrNull?.label ?: "Elegí un movimiento"),
+                    (if (d.fingers == 1) t(R.string.one_finger) else tp(R.plurals.fingers_n, d.fingers, d.fingers)) + " · " + (d.kindOrNull?.label ?: t(R.string.pick_movement)),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                 )
                 Switch(
                     checked = d.enabled, onCheckedChange = { onChange(d.copy(enabled = it)) },
-                    modifier = Modifier.semantics { contentDescription = if (d.enabled) "Gesto activado" else "Gesto desactivado" },
+                    modifier = Modifier.semantics { contentDescription = if (d.enabled) t(R.string.gesture_enabled) else t(R.string.gesture_disabled) },
                 )
             }
             if (advanced) {
                 Text(
-                    "Funciona en: " + d.places().joinToString(", ") { it.label }.ifEmpty { "en ningún lado" },
+                    t(R.string.works_in) + ": " + d.places().joinToString(", ") { it.label }.ifEmpty { t(R.string.nowhere) },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.clickable { onPop(Pop.PLACES) }.padding(vertical = 6.dp),
                 )
@@ -368,16 +372,16 @@ private fun MainPage(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Acción", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (type == ActionType.NONE) "Elegir acción" else d.action.describe(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text(t(R.string.action), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (type == ActionType.NONE) t(R.string.choose_action) else d.action.describe(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
             if (advanced) {
                 Divider()
                 EditorRow(
-                    "Acciones por aplicación",
-                    if (d.perApp.isEmpty()) "Elegí una acción para cada aplicación." else "${d.perApp.size} apps con acción propia",
+                    t(R.string.per_app_actions),
+                    if (d.perApp.isEmpty()) t(R.string.per_app_pick) else tp(R.plurals.per_app_count, d.perApp.size, d.perApp.size),
                 ) { onPerApp() }
             }
             Divider()
@@ -390,14 +394,14 @@ private fun MainPage(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Movimiento", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(d.kindOrNull?.label ?: "Elegir movimiento", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text(t(R.string.movement), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(d.kindOrNull?.label ?: t(R.string.choose_movement), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
             Divider()
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text("Dedos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(R.string.fingers), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (Gesture.MIN_FINGERS..Gesture.MAX_FINGERS).forEach { n ->
@@ -406,34 +410,34 @@ private fun MainPage(
                 }
                 if (d.fingers == 1) {
                     Spacer(Modifier.height(6.dp))
-                    Hint("Con 1 dedo el gesto tiene que empezar en un borde o una zona (Avanzado → Áreas y bordes).")
+                    Hint(t(R.string.one_finger_edge))
                 }
             }
             if (advanced) {
                 Divider()
                 EditorRow(
-                    "Áreas y bordes",
-                    "Área: ${d.areaEnum.label}" + if (d.withKeyboard) " · también con teclado" else " · arriba del teclado no",
+                    t(R.string.areas_edges),
+                    t(R.string.area_named, d.areaEnum.label) + " · " + (if (d.withKeyboard) t(R.string.also_keyboard) else t(R.string.not_above_keyboard)),
                 ) { onPop(Pop.AREA) }
             }
             Divider()
             EditorRow(
-                "Ejecutar",
-                if (d.immediate) "Inmediatamente, apenas se reconoce" else "Al soltar los dedos",
+                t(R.string.run),
+                if (d.immediate) t(R.string.immediately) else t(R.string.on_release),
             ) { onPop(Pop.CONDITION) }
         }
 
         if (advanced) {
-            Group("Opciones") {
-                EditorRow("Opciones avanzadas", "Pausa de gestos, aviso y transferencia táctil.") { onPop(Pop.OPTIONS) }
+            Group(t(R.string.options)) {
+                EditorRow(t(R.string.advanced_options), t(R.string.options_sub)) { onPop(Pop.OPTIONS) }
             }
         }
 
         if (d.fingers == 3 && d.kind == Kind.DOWN.name) {
-            Hint("HyperOS usa 3 dedos ↓ para la captura: apagalo en Ajustes → Ajustes adicionales → Atajos de gestos.")
+            Hint(t(R.string.hyperos_3f))
         }
         if (d.fingers == 2 && d.areaEnum == Area.ANYWHERE) {
-            Hint("Con 2 dedos en cualquier lugar choca con el zoom y el scroll de las apps.")
+            Hint(t(R.string.two_finger_clash))
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -450,8 +454,8 @@ private fun FingerChoice(n: Int, selected: Boolean, modifier: Modifier, onClick:
                 else Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
                     .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), shape),
             )
-            .clickable(role = Role.RadioButton, onClickLabel = "$n dedos") { onClick() }
-            .semantics { this.selected = selected; contentDescription = if (n == 1) "1 dedo" else "$n dedos" },
+            .clickable(role = Role.RadioButton, onClickLabel = tp(R.plurals.fingers_n, n, n)) { onClick() }
+            .semantics { this.selected = selected; contentDescription = if (n == 1) t(R.string.one_finger) else tp(R.plurals.fingers_n, n, n) },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -539,7 +543,7 @@ private fun KindGrid(fingers: Int, selected: Kind?, onPick: (Kind) -> Unit) {
                     GestureGlyph(k, size = 44.dp)
                     Spacer(Modifier.height(6.dp))
                     Text(k.label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
-                    Text("$fingers dedos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tp(R.plurals.fingers_n, fingers, fingers), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -553,7 +557,7 @@ private fun PerAppPage(d: GestureDef, onEdit: (String) -> Unit, onRemove: (Strin
     val ctx = LocalContext.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Hint("En estas apps el gesto hace otra cosa (o nada). En el resto hace la acción principal: ${d.action.describe()}.")
+            Hint(t(R.string.per_app_hint, d.action.describe()))
         }
         items(d.perApp.entries.toList(), key = { it.key }) { (pkg, spec) ->
             ListItem(
@@ -563,12 +567,12 @@ private fun PerAppPage(d: GestureDef, onEdit: (String) -> Unit, onRemove: (Strin
                 headlineContent = { Text(appLabel(ctx, pkg)) },
                 supportingContent = {
                     Text(
-                        if (ActionType.of(spec.type) == ActionType.NONE) "Desactivado en esta app" else spec.describe(),
+                        if (ActionType.of(spec.type) == ActionType.NONE) t(R.string.disabled_in_app) else spec.describe(),
                         color = MaterialTheme.colorScheme.primary,
                     )
                 },
                 trailingContent = {
-                    IconButton(onClick = { onRemove(pkg) }) { Icon(Icons.Filled.Delete, contentDescription = "Quitar") }
+                    IconButton(onClick = { onRemove(pkg) }) { Icon(Icons.Filled.Delete, contentDescription = t(R.string.remove)) }
                 },
             )
         }
@@ -576,7 +580,7 @@ private fun PerAppPage(d: GestureDef, onEdit: (String) -> Unit, onRemove: (Strin
             OutlinedButton(onClick = onAdd) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Agregar app")
+                Text(t(R.string.add_app))
             }
         }
     }
@@ -607,7 +611,7 @@ private fun <T> ChoiceDialog(
                 if (footer != null) { Spacer(Modifier.height(8.dp)); Hint(footer) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t(R.string.cancel)) } },
     )
 }
 

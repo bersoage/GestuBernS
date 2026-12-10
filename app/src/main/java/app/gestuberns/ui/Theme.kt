@@ -1,5 +1,9 @@
 package app.gestuberns.ui
 
+import app.gestuberns.t
+
+import app.gestuberns.R
+
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -42,13 +46,13 @@ const val SUN_ACCENT = 8
 val AccentOrder: List<Int> = listOf(SUN_ACCENT) + (0 until SUN_ACCENT)
 
 /** Fondos disponibles (nombre interno → nombre para mostrar). */
-val BackgroundNames = linkedMapOf(
-    "AUTO" to "Según el sistema",
-    "GLASS" to "Vidrio ahumado",
-    "LIGHT" to "Claro",
-    "NAVY" to "Azul noche",
-    "CHARCOAL" to "Gris carbón",
-    "OLED" to "Negro OLED",
+val BackgroundNames: Map<String, String> get() = linkedMapOf(
+    "AUTO" to t(R.string.bg_auto),
+    "GLASS" to t(R.string.bg_glass),
+    "LIGHT" to t(R.string.bg_light),
+    "NAVY" to t(R.string.bg_navy),
+    "CHARCOAL" to t(R.string.bg_charcoal),
+    "OLED" to t(R.string.bg_oled),
 )
 
 private data class Bg(
@@ -57,11 +61,11 @@ private data class Bg(
 )
 
 /** Estilos oscuros para "según el sistema". */
-val DarkStyleNames = linkedMapOf(
-    "GLASS" to "Vidrio ahumado",
-    "NAVY" to "Azul noche",
-    "CHARCOAL" to "Gris carbón",
-    "OLED" to "Negro OLED",
+val DarkStyleNames: Map<String, String> get() = linkedMapOf(
+    "GLASS" to t(R.string.bg_glass),
+    "NAVY" to t(R.string.bg_navy),
+    "CHARCOAL" to t(R.string.bg_charcoal),
+    "OLED" to t(R.string.bg_oled),
 )
 
 private val Backgrounds = mapOf(

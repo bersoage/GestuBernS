@@ -1,5 +1,7 @@
 package app.gestuberns.service
 
+import app.gestuberns.t
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -75,8 +77,8 @@ class EngineService : Service() {
     private fun notification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Servicio de gestos", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Mantiene vivos los gestos sin el servicio de accesibilidad. Podés ocultar esta notificación."
+            NotificationChannel(CHANNEL, t(R.string.ch_engine), NotificationManager.IMPORTANCE_MIN).apply {
+                description = t(R.string.ch_engine_desc)
                 setShowBadge(false)
             }
         )
@@ -87,7 +89,7 @@ class EngineService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle("GestuBernS")
-            .setContentText("Gestos activos")
+            .setContentText(t(R.string.gestures_on))
             .setContentIntent(open)
             .setOngoing(true)
             .setSilent(true)

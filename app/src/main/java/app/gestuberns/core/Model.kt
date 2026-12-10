@@ -1,5 +1,9 @@
 package app.gestuberns.core
 
+import app.gestuberns.t
+
+import app.gestuberns.R
+
 import app.gestuberns.engine.Kind
 import kotlinx.serialization.Serializable
 
@@ -74,24 +78,28 @@ data class AppSettings(
 }
 
 /** Dónde funciona un gesto. */
-enum class Place(val label: String) {
-    HOME("Pantalla de inicio"),
-    APPS("Aplicaciones"),
-    NOTIFICATIONS("Panel de notificaciones"),
-    LOCK("Pantalla bloqueada"),
+enum class Place(@androidx.annotation.StringRes private val labelId: Int) {
+    HOME(R.string.place_home),
+    APPS(R.string.place_apps),
+    NOTIFICATIONS(R.string.place_notif),
+    LOCK(R.string.place_lock);
+
+    val label: String get() = t(labelId)
 }
 
 /** Zona de la pantalla donde tiene que arrancar el gesto. */
-enum class Area(val label: String) {
-    ANYWHERE("En cualquier lugar"),
-    LEFT_EDGE("Borde izquierdo"),
-    RIGHT_EDGE("Borde derecho"),
-    TOP_EDGE("Borde superior"),
-    BOTTOM_EDGE("Borde inferior"),
-    TOP_HALF("Mitad de arriba"),
-    BOTTOM_HALF("Mitad de abajo"),
-    LEFT_HALF("Mitad izquierda"),
-    RIGHT_HALF("Mitad derecha");
+enum class Area(@androidx.annotation.StringRes private val labelId: Int) {
+    ANYWHERE(R.string.area_anywhere),
+    LEFT_EDGE(R.string.area_left),
+    RIGHT_EDGE(R.string.area_right),
+    TOP_EDGE(R.string.area_top),
+    BOTTOM_EDGE(R.string.area_bottom),
+    TOP_HALF(R.string.area_top_half),
+    BOTTOM_HALF(R.string.area_bottom_half),
+    LEFT_HALF(R.string.area_left_half),
+    RIGHT_HALF(R.string.area_right_half);
+
+    val label: String get() = t(labelId)
 
     val isEdge get() = this == LEFT_EDGE || this == RIGHT_EDGE || this == TOP_EDGE || this == BOTTOM_EDGE
 
@@ -145,7 +153,7 @@ data class GestureDef(
 
     /** "3: Arriba" (como en la lista de GMD). */
     fun shortLabel(): String {
-        val k = kindOrNull?.label ?: "sin movimiento"
+        val k = kindOrNull?.label ?: t(R.string.no_movement)
         val a = areaEnum.takeIf { it != Area.ANYWHERE }?.let { " · ${it.label.lowercase()}" } ?: ""
         return "$fingers: $k$a"
     }
@@ -225,16 +233,18 @@ data class LpItem(
 @Serializable
 data class Folder(
     val id: String = newId(),
-    val name: String = "Carpeta",
+    val name: String = t(R.string.folder),
     val items: List<LpItem> = emptyList(),
     val icon: String = "",
 )
 
 /** Dónde aparece el launchpad en la pantalla. */
-enum class LpPosition(val label: String) {
-    CENTER("Centro"), TOP("Arriba"), BOTTOM("Abajo"), LEFT("Izquierda"), RIGHT("Derecha"),
-    TOP_LEFT("Arriba a la izquierda"), TOP_RIGHT("Arriba a la derecha"),
-    BOTTOM_LEFT("Abajo a la izquierda"), BOTTOM_RIGHT("Abajo a la derecha");
+enum class LpPosition(@androidx.annotation.StringRes private val labelId: Int) {
+    CENTER(R.string.pos_center), TOP(R.string.pos_top), BOTTOM(R.string.pos_bottom), LEFT(R.string.pos_left), RIGHT(R.string.pos_right),
+    TOP_LEFT(R.string.pos_tl), TOP_RIGHT(R.string.pos_tr),
+    BOTTOM_LEFT(R.string.pos_bl), BOTTOM_RIGHT(R.string.pos_br);
+
+    val label: String get() = t(labelId)
 
     companion object {
         fun of(name: String) = entries.firstOrNull { it.name == name } ?: CENTER

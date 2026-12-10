@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -104,7 +107,7 @@ internal fun ActionList(current: ActionSpec?, onSelect: (ActionType) -> Unit) {
                         )
                     },
                     supportingContent = if (type.shell) {
-                        { Text("Necesita root o Shizuku", style = MaterialTheme.typography.bodySmall) }
+                        { Text(t(R.string.needs_root_short), style = MaterialTheme.typography.bodySmall) }
                     } else null,
                 )
             }
@@ -132,7 +135,7 @@ internal fun AppList(onSelect: (String, String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
-            label = { Text("Buscar app") },
+            label = { Text(t(R.string.search_app)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         )
         val list = apps
@@ -172,12 +175,12 @@ fun AppIcon(pkg: String, size: Int = 40) {
 internal fun TextArg(type: ActionType, initial: String, onDone: (String) -> Unit) {
     var value by remember { mutableStateOf(initial) }
     val (label, hint) = when (type.arg) {
-        ArgKind.COMMAND -> "Comando" to "Se ejecuta con root o Shizuku. Ej: svc wifi enable · am start -a android.intent.action.VIEW -d https://google.com"
-        ArgKind.TASKER -> "Nombre de la tarea" to "Tal cual se llama en Tasker. Activá en Tasker: Preferencias → Varios → «Permitir acceso externo»."
-        ArgKind.KEYCODE -> "Tecla" to "Nombre o número de tecla de Android. Ej: KEYCODE_CAMERA, KEYCODE_SEARCH, 27"
-        ArgKind.URL -> "Dirección" to "Ej: www.lanacion.com.ar · https://maps.google.com"
-        ArgKind.SEARCH -> "Qué buscar (opcional)" to "Vacío = abre el buscador para escribir. Con texto = busca eso directo en Google."
-        else -> "Valor" to ""
+        ArgKind.COMMAND -> t(R.string.command) to t(R.string.command_hint)
+        ArgKind.TASKER -> t(R.string.task_name) to t(R.string.task_hint)
+        ArgKind.KEYCODE -> t(R.string.key) to t(R.string.key_hint)
+        ArgKind.URL -> t(R.string.address) to t(R.string.url_hint)
+        ArgKind.SEARCH -> t(R.string.search_what) to t(R.string.search_what_hint)
+        else -> t(R.string.value) to ""
     }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(type.label.removeSuffix("…"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -187,7 +190,7 @@ internal fun TextArg(type: ActionType, initial: String, onDone: (String) -> Unit
             modifier = Modifier.fillMaxWidth(),
         )
         Hint(hint)
-        Button(enabled = value.isNotBlank() || type.arg == ArgKind.SEARCH, onClick = { onDone(value.trim()) }) { Text("Guardar") }
+        Button(enabled = value.isNotBlank() || type.arg == ArgKind.SEARCH, onClick = { onDone(value.trim()) }) { Text(t(R.string.save)) }
     }
 }
 

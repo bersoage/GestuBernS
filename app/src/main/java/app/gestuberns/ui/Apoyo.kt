@@ -1,5 +1,9 @@
 package app.gestuberns.ui
 
+import app.gestuberns.t
+
+import app.gestuberns.R
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -31,14 +35,14 @@ import androidx.compose.ui.unit.dp
 object Apoyo {
     data class Via(val name: String, val where: String, val url: String)
 
-    val VIAS = listOf(
-        Via("PayPal", "desde cualquier país, con tarjeta o cuenta PayPal", "https://paypal.me/bersoage"),
-        Via("Cafecito", "desde Argentina, con Mercado Pago", "https://cafecito.app/bersoage"),
+    val VIAS get() = listOf(
+        Via("PayPal", t(R.string.support_paypal_where), "https://paypal.me/bersoage"),
+        Via("Cafecito", t(R.string.support_cafecito_where), "https://cafecito.app/bersoage"),
     )
 
-    fun title(app: String) = "Ayuda a que $app siga creciendo"
-    fun text(app: String) = "$app es gratuito y libre de publicidad. Tu apoyo nos ayuda a mantener el proyecto, incorporar mejoras y desarrollar nuevas funcionalidades."
-    val where = VIAS.joinToString("   ·   ") { "${it.name}: ${it.where}" }
+    fun title(app: String) = t(R.string.support_title, app)
+    fun text(app: String) = t(R.string.support_text, app)
+    val where get() = VIAS.joinToString("   ·   ") { "${it.name}: ${it.where}" }
 }
 
 /** Los dos botones, PayPal primero, cada uno con su logo. */

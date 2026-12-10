@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +35,7 @@ fun UpdateBox(latest: Int) {
     var progress by remember { mutableStateOf(-1) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    SectionCard("Hay una versión nueva: beta $latest") {
+    SectionCard(t(R.string.new_version, latest)) {
         if (busy) {
             if (progress >= 0) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -40,21 +43,21 @@ fun UpdateBox(latest: Int) {
         message?.let { Hint(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(enabled = !busy, onClick = {
-                busy = true; message = "Bajando…"; progress = -1
+                busy = true; message = t(R.string.downloading); progress = -1
                 scope.launch {
                     val apk = Updater.download(ctx, latest) { p -> progress = p }
                     if (apk == null) {
-                        message = "No se pudo bajar. Probá de nuevo más tarde."
+                        message = t(R.string.download_failed)
                         busy = false
                         return@launch
                     }
                     val mode = withContext(Dispatchers.IO) { Shell.detect() }
                     if (mode != Mode.NONE) {
-                        message = "Instalando con ${mode.label}… (GestuBernS se va a cerrar y volver)"
+                        message = t(R.string.installing_with, mode.label)
                         if (Updater.installSilently(mode, apk)) return@launch
                     }
                     if (!Updater.canInstall(ctx)) {
-                        message = "Dale permiso a GestuBernS para instalar apps y tocá de nuevo."
+                        message = t(R.string.allow_install)
                         Updater.openInstallPermission(ctx)
                     } else {
                         Updater.openInstaller(ctx, apk)
@@ -62,8 +65,8 @@ fun UpdateBox(latest: Int) {
                     }
                     busy = false
                 }
-            }) { Text("Instalar") }
-            TextButton(onClick = { Updater.openInBrowser(ctx, Updater.releaseUrl(latest)) }) { Text("Ver en GitHub") }
+            }) { Text(t(R.string.install)) }
+            TextButton(onClick = { Updater.openInBrowser(ctx, Updater.releaseUrl(latest)) }) { Text(t(R.string.see_github)) }
         }
     }
 }

@@ -1,5 +1,8 @@
 package app.gestuberns.service
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import android.os.Build
 import android.os.SystemClock
 import app.gestuberns.core.Mode
@@ -20,7 +23,7 @@ import java.nio.ByteOrder
 /** Lo que muestra la pantalla de inicio sobre el motor. */
 data class EngineStatus(
     val mode: Mode = Mode.NONE,
-    val state: String = "Apagado",
+    val state: String = t(R.string.engine_off),
     val device: String = "",
     val listening: Boolean = false,
     val error: Boolean = false,
@@ -66,7 +69,7 @@ class TouchReader(
         proc?.destroy()
         proc = null
         recognizer = null
-        Engine.status.value = Engine.status.value.copy(state = "Apagado", listening = false, error = false)
+        Engine.status.value = Engine.status.value.copy(state = t(R.string.engine_off), listening = false, error = false)
     }
 
     fun restart() { stop(); start() }
@@ -84,16 +87,16 @@ class TouchReader(
             try {
                 mode = Shell.detect()
                 if (mode == Mode.NONE) {
-                    status(EngineStatus(mode, "Sin root ni Shizuku: los gestos están parados", error = true))
+                    status(EngineStatus(mode, t(R.string.engine_no_root), error = true))
                     sleep(5000); continue
                 }
-                status(EngineStatus(mode, "Buscando la pantalla táctil…"))
+                status(EngineStatus(mode, t(R.string.finding_touch)))
                 val probe = Shell.run(mode, "getevent -pl", 15_000)
                 val devices = DeviceProbe.parse(probe.output)
                 Engine.devices.value = devices
                 val dev = DeviceProbe.pick(devices, Repo.settings.touchDevice)
                 if (dev == null) {
-                    status(EngineStatus(mode, "No encontré la pantalla táctil", error = true))
+                    status(EngineStatus(mode, t(R.string.touch_not_found), error = true))
                     sleep(10_000); continue
                 }
                 params.aspect = dev.range.aspect
@@ -104,7 +107,7 @@ class TouchReader(
                 val p = Shell.process(mode, "exec cat ${dev.path}")
                 proc = p
                 if (!alive(g)) { p.destroy(); break }
-                status(EngineStatus(mode, "Escuchando", "${dev.name} · ${dev.path}", listening = true))
+                status(EngineStatus(mode, t(R.string.listening), "${dev.name} · ${dev.path}", listening = true))
 
                 // struct input_event: timeval (16 bytes en 64 bits, 8 en 32) + type u16 + code u16 + value s32
                 val size = if (Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) 24 else 16
@@ -123,7 +126,7 @@ class TouchReader(
             } catch (e: InterruptedException) {
                 break
             } catch (e: Exception) {
-                if (alive(g)) status(EngineStatus(mode, "Se cortó la lectura (${e.javaClass.simpleName}). Reintentando…", error = true))
+                if (alive(g)) status(EngineStatus(mode, t(R.string.read_cut, e.javaClass.simpleName), error = true))
             } finally {
                 if (generation == g) { proc?.destroy(); proc = null; recognizer = null }
             }

@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -79,6 +82,8 @@ import kotlinx.coroutines.withContext
  * con las apps recientes y tus ítems (apps, accesos directos, acciones y carpetas).
  */
 class LaunchpadActivity : ComponentActivity() {
+
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(app.gestuberns.Lang.wrap(base)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -207,19 +212,19 @@ fun LaunchpadOverlay(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val folder = openFolder
                     if (folder != null) {
-                        IconButton(onClick = { openFolder = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = textColor) }
+                        IconButton(onClick = { openFolder = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.back), tint = textColor) }
                         Text(folder.name, color = textColor, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp, modifier = Modifier.weight(1f))
                     } else {
                         Text(
-                            if (lp.recents > 0) "Recientes" else lp.name,
+                            if (lp.recents > 0) t(R.string.recents) else lp.name,
                             color = textColor, fontWeight = FontWeight.SemiBold, fontSize = (lp.labelSize + 3).sp, modifier = Modifier.weight(1f),
                         )
                     }
                     if (!preview) Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más", tint = textColor) }
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = t(R.string.more), tint = textColor) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Editar launchpads") }, onClick = { menu = false; onEdit() })
-                            DropdownMenuItem(text = { Text("Cerrar") }, onClick = { menu = false; onClose() })
+                            DropdownMenuItem(text = { Text(t(R.string.edit_launchpads)) }, onClick = { menu = false; onEdit() })
+                            DropdownMenuItem(text = { Text(t(R.string.close)) }, onClick = { menu = false; onClose() })
                         }
                     }
                 }
@@ -229,7 +234,7 @@ fun LaunchpadOverlay(
                     val folder = openFolder
                     if (folder != null) {
                         Grid(folder.items.mapNotNull { itemCell(it) }, lp, cellW, textColor)
-                        if (folder.items.isEmpty()) Text("Carpeta vacía", color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(8.dp))
+                        if (folder.items.isEmpty()) Text(t(R.string.folder_empty), color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(8.dp))
                     } else {
                         // ---- Recientes ----
                         if (lp.recents > 0) {
@@ -249,7 +254,7 @@ fun LaunchpadOverlay(
                                         }
                                     }.start()
                                     onClose()
-                                }) { Text("Permitir ver las apps recientes", color = textColor) }
+                                }) { Text(t(R.string.allow_recents), color = textColor) }
                             }
                             HorizontalDivider(Modifier.padding(vertical = 6.dp), color = textColor.copy(alpha = 0.15f))
                         }
@@ -270,7 +275,7 @@ fun LaunchpadOverlay(
                         }
                         if (lp.items.isEmpty() && (lp.qappRows == 0 || qGroups.isEmpty())) {
                             Text(
-                                "Este launchpad está vacío. Agregale apps y acciones desde GestuBernS → Launchpad.",
+                                t(R.string.launchpad_empty),
                                 color = textColor.copy(alpha = 0.75f), modifier = Modifier.padding(8.dp),
                             )
                         }

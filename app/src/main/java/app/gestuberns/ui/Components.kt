@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -122,18 +125,18 @@ fun Hint(text: String) {
 fun PartnerCard(onHide: (() -> Unit)? = null) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val installed = app.gestuberns.core.Partner.installed(ctx)
-    SectionCard("Mejor con Q'app ❄️") {
+    SectionCard(t(R.string.qapp_better)) {
         Text(
-            if (installed) "Ya tenés Q'app: congelá las apps que casi no usás y abrilas con un gesto o desde el launchpad de GestuBernS."
-            else "Q'app congela las apps que casi no usás: no gastan batería ni memoria, no te escuchan ni leen la pantalla, y nada de publicidad ni mensajitos. GestuBernS las abre al toque cuando las necesitás, con un gesto o desde el launchpad.",
+            if (installed) t(R.string.qapp_have)
+            else t(R.string.qapp_pitch),
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (!installed) Hint("Tener 100 apps instaladas, pero ninguna molestando de fondo. Gratis, sin anuncios, del mismo autor.")
+        if (!installed) Hint(t(R.string.qapp_pitch2))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Button(onClick = { app.gestuberns.core.Partner.open(ctx) }) {
-                Text(if (installed) "Abrir Q'app" else "Conseguir Q'app")
+                Text(if (installed) t(R.string.qapp_open) else t(R.string.qapp_get))
             }
-            if (onHide != null) androidx.compose.material3.TextButton(onClick = onHide) { Text("No mostrar más") }
+            if (onHide != null) androidx.compose.material3.TextButton(onClick = onHide) { Text(t(R.string.dont_show_again)) }
         }
     }
 }

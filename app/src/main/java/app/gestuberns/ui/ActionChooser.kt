@@ -1,5 +1,9 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+import app.gestuberns.tp
+
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ResolveInfo
@@ -69,13 +73,13 @@ class ChooserState {
     }
 
     fun title(): String = when (step) {
-        Step.MENU -> "Seleccionar acción"
-        Step.LIST -> "Acción"
-        Step.APPS -> "Aplicación"
-        Step.SHORTCUTS -> "Acceso directo"
+        Step.MENU -> t(R.string.select_action)
+        Step.LIST -> t(R.string.action)
+        Step.APPS -> t(R.string.application)
+        Step.SHORTCUTS -> t(R.string.shortcut)
         Step.LAUNCHPADS -> "Launchpad"
         Step.TEXT -> textType.label.removeSuffix("…")
-        Step.QGROUPS -> "Grupo de Q'app"
+        Step.QGROUPS -> t(R.string.qapp_group)
     }
 }
 
@@ -87,10 +91,10 @@ class ChooserState {
 fun ActionChooser(state: ChooserState, current: ActionSpec?, noneLabel: String?, onPick: (ActionSpec) -> Unit) {
     when (state.step) {
         ChooserState.Step.MENU -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Hint("Todas las acciones, apps y accesos directos son gratis: sin límite de espacios.")
-            MenuRow(Icons.Filled.Bolt, "Acción", "Atrás, inicio, captura, linterna, launchpad, web, comandos, Tasker…") { state.step = ChooserState.Step.LIST }
-            MenuRow(Icons.Filled.Apps, "Aplicación", null) { state.step = ChooserState.Step.APPS }
-            MenuRow(Icons.Filled.Link, "Acceso directo", "Contacto, marcado directo, cómo llegar, etiqueta de Gmail…") { state.step = ChooserState.Step.SHORTCUTS }
+            Hint(t(R.string.chooser_free))
+            MenuRow(Icons.Filled.Bolt, t(R.string.action), t(R.string.chooser_actions_sub)) { state.step = ChooserState.Step.LIST }
+            MenuRow(Icons.Filled.Apps, t(R.string.application), null) { state.step = ChooserState.Step.APPS }
+            MenuRow(Icons.Filled.Link, t(R.string.shortcut), t(R.string.chooser_shortcuts_sub)) { state.step = ChooserState.Step.SHORTCUTS }
             if (noneLabel != null) {
                 ListItem(
                     colors = clearItem(),
@@ -136,14 +140,14 @@ private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title
 private fun LaunchpadList(onPick: (ActionSpec) -> Unit) {
     val lps = Repo.config.collectAsState().value.launchpads
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
-        if (lps.isEmpty()) item { Hint("Todavía no hay launchpads: crealos en la pestaña Launchpad.") }
+        if (lps.isEmpty()) item { Hint(t(R.string.no_launchpads)) }
         items(lps, key = { it.id }) { lp ->
             ListItem(
                 colors = clearItem(),
                 modifier = Modifier.clickable { onPick(ActionSpec(ActionType.LAUNCHPAD.name, lp.id, lp.name)) },
                 leadingContent = { Icon(Icons.Filled.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 headlineContent = { Text(lp.name, fontWeight = FontWeight.SemiBold) },
-                supportingContent = { Text("${lp.items.size} ítems") },
+                supportingContent = { Text(tp(R.plurals.items_n, lp.items.size, lp.items.size)) },
             )
         }
     }
@@ -154,7 +158,7 @@ private fun QGroupList(onPick: (ActionSpec) -> Unit) {
     val groups = Repo.config.collectAsState().value.qappGroups
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
         if (groups.isEmpty()) item {
-            Hint("Todavía no importaste los grupos de Q'app: hacelo desde la pestaña Launchpad → Grupos de Q'app.")
+            Hint(t(R.string.no_qapp_groups))
         }
         items(groups, key = { it.id }) { g ->
             ListItem(
@@ -162,7 +166,7 @@ private fun QGroupList(onPick: (ActionSpec) -> Unit) {
                 modifier = Modifier.clickable { onPick(app.gestuberns.core.Qapp.groupSpec(g)) },
                 leadingContent = { QappGroupIcon(g, 40.dp) },
                 headlineContent = { Text(g.name, fontWeight = FontWeight.SemiBold) },
-                supportingContent = { Text("${g.packages.size} apps") },
+                supportingContent = { Text(tp(R.plurals.apps_n, g.packages.size, g.packages.size)) },
             )
         }
     }
@@ -186,11 +190,11 @@ private fun ShortcutList(onPick: (ActionSpec) -> Unit) {
         @Suppress("DEPRECATION")
         val target = data.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
         if (target == null) {
-            message = "Esa app solo crea accesos directos para el launcher del sistema. Probá con otra."
+            message = t(R.string.shortcut_launcher_only)
             return@rememberLauncherForActivityResult
         }
         @Suppress("DEPRECATION")
-        val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Acceso directo"
+        val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: t(R.string.shortcut)
         @Suppress("DEPRECATION")
         val bmp: Bitmap? = data.getParcelableExtra(Intent.EXTRA_SHORTCUT_ICON) ?: runCatching {
             val r = data.getParcelableExtra<Intent.ShortcutIconResource>(Intent.EXTRA_SHORTCUT_ICON_RESOURCE) ?: return@runCatching null
@@ -217,7 +221,7 @@ private fun ShortcutList(onPick: (ActionSpec) -> Unit) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
-                if (list.isEmpty()) item { Hint("Ninguna app ofrece accesos directos.") }
+                if (list.isEmpty()) item { Hint(t(R.string.no_shortcut_apps)) }
                 items(list, key = { it.info.activityInfo.packageName + "/" + it.info.activityInfo.name }) { src ->
                     ListItem(
                         colors = clearItem(),
@@ -225,7 +229,7 @@ private fun ShortcutList(onPick: (ActionSpec) -> Unit) {
                             message = null
                             val i = Intent(Intent.ACTION_CREATE_SHORTCUT)
                                 .setClassName(src.info.activityInfo.packageName, src.info.activityInfo.name)
-                            runCatching { launcher.launch(i) }.onFailure { message = "No pude abrir esa opción" }
+                            runCatching { launcher.launch(i) }.onFailure { message = t(R.string.cant_open_option) }
                         },
                         leadingContent = { ResolveIcon(src.info) },
                         headlineContent = { Text(src.label) },

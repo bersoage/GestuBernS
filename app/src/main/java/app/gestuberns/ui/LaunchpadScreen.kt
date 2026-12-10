@@ -1,5 +1,9 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+import app.gestuberns.tp
+
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -111,7 +115,7 @@ fun LaunchpadScreen() {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Launchpad", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                Hint("Una ventana flotante con tus apps, accesos directos, acciones y carpetas. Para abrirlo con un gesto: Gestos → NUEVO → Acción → Abrir launchpad.")
+                Hint(t(R.string.launchpad_intro))
             }
         }
         itemsIndexed(config.launchpads, key = { _, lp -> lp.id }) { _, lp ->
@@ -126,11 +130,11 @@ fun LaunchpadScreen() {
                     Column(Modifier.weight(1f)) {
                         Text(lp.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${lp.items.count { it.kind != LpKind.NEWLINE }} ítems · ${lp.columns}×${lp.rows} · ${LpPosition.of(lp.position).label.lowercase()}",
+                            t(R.string.lp_summary, lp.items.count { it.kind != LpKind.NEWLINE }, lp.columns, lp.rows, LpPosition.of(lp.position).label.lowercase()),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { openLaunchpad(ctx, lp.id) }) { Text("Probar") }
+                    TextButton(onClick = { openLaunchpad(ctx, lp.id) }) { Text(t(R.string.try_it)) }
                 }
             }
         }
@@ -139,16 +143,16 @@ fun LaunchpadScreen() {
                 val lp = Launchpad(name = "Launchpad ${config.launchpads.size + 1}")
                 Repo.saveLaunchpad(lp); editLp = lp.id
             }) {
-                Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Nuevo launchpad")
+                Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(t(R.string.new_launchpad))
             }
         }
         item { QappGroupsCard() }
         item {
             Text(
-                "Carpetas", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                t(R.string.folders), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp),
             )
-            Hint("Una carpeta se puede poner en varios launchpads a la vez.")
+            Hint(t(R.string.folders_hint))
         }
         itemsIndexed(config.folders, key = { _, f -> f.id }) { _, f ->
             ListItem(
@@ -156,15 +160,15 @@ fun LaunchpadScreen() {
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 leadingContent = { FolderIcon(40.dp, f.icon) },
                 headlineContent = { Text(f.name) },
-                supportingContent = { Text("${f.items.size} ítems") },
+                supportingContent = { Text(tp(R.plurals.items_n, f.items.size, f.items.size)) },
             )
         }
         item {
             OutlinedButton(onClick = {
-                val f = Folder(name = "Carpeta ${config.folders.size + 1}")
+                val f = Folder(name = t(R.string.folder_n, config.folders.size + 1))
                 Repo.saveFolder(f); editFolder = f.id
             }) {
-                Icon(Icons.Filled.CreateNewFolder, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Nueva carpeta")
+                Icon(Icons.Filled.CreateNewFolder, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(t(R.string.new_folder))
             }
         }
     }
@@ -198,36 +202,33 @@ private fun QappGroupsCard() {
         if (uri == null) return@rememberLauncherForActivityResult
         val text = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
         val g = text?.let { app.gestuberns.core.Qapp.parseGroups(it) }
-        message = if (g == null) "Ese archivo no es un backup de Q'app." else {
-            app.gestuberns.core.Qapp.store(g); "Listo: ${g.size} grupos importados."
+        message = if (g == null) t(R.string.not_qapp_backup) else {
+            app.gestuberns.core.Qapp.store(g); tp(R.plurals.groups_imported, g.size, g.size)
         }
     }
-    SectionCard("Grupos de Q'app ❄️") {
-        Hint(
-            "Traé tus grupos de Q'app para abrirlos desde el launchpad (abajo de todo, con las filas que elijas) " +
-                "o con un gesto (Acción → Grupo de Q'app). Al tocarlos, Q'app descongela y abre las apps."
-        )
+    SectionCard(t(R.string.qapp_groups_title)) {
+        Hint(t(R.string.qapp_groups_intro))
         if (groups.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 groups.take(6).forEach { QappGroupIcon(it, 40.dp) }
             }
             val fecha = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(config.qappSyncedAt))
-            Hint("${groups.size} grupos · actualizados $fecha. Con root se actualizan solos al abrir el launchpad.")
+            Hint(t(R.string.qapp_groups_status, groups.size, fecha))
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(enabled = !busy, onClick = {
-                busy = true; message = "Leyendo Q'app con root…"
+                busy = true; message = t(R.string.reading_qapp)
                 scope.launch {
                     val (g, why) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.gestuberns.core.Qapp.readWithRootDetailed() }
                     busy = false
-                    message = if (g != null) { app.gestuberns.core.Qapp.store(g); "Listo: ${g.size} grupos importados." } else why
+                    message = if (g != null) { app.gestuberns.core.Qapp.store(g); tp(R.plurals.groups_imported, g.size, g.size) } else why
                 }
-            }) { Text(if (groups.isEmpty()) "Importar grupos" else "Actualizar") }
-            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Desde un backup de Q'app") }
+            }) { Text(if (groups.isEmpty()) t(R.string.import_groups) else t(R.string.refresh)) }
+            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(t(R.string.from_qapp_backup)) }
         }
         if (!app.gestuberns.core.Partner.installed(ctx)) {
-            TextButton(onClick = { app.gestuberns.core.Partner.open(ctx) }) { Text("¿No tenés Q'app? Conseguila gratis") }
+            TextButton(onClick = { app.gestuberns.core.Partner.open(ctx) }) { Text(t(R.string.no_qapp_get)) }
         }
     }
 }
@@ -252,14 +253,14 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
         onBack = { save(); onDismiss() },
         actions = {
             TextButton(onClick = { save(); onDismiss() }) {
-                Icon(Icons.Filled.Check, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("Guardar")
+                Icon(Icons.Filled.Check, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(t(R.string.save))
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = t(R.string.more)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Probar") }, onClick = { menu = false; save(); openLaunchpad(ctx, d.id) })
+                    DropdownMenuItem(text = { Text(t(R.string.try_it)) }, onClick = { menu = false; save(); openLaunchpad(ctx, d.id) })
                     DropdownMenuItem(
-                        text = { Text("Borrar launchpad") },
+                        text = { Text(t(R.string.delete_launchpad)) },
                         leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
                         onClick = { menu = false; confirmDelete = true },
                     )
@@ -268,8 +269,8 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
         },
     ) {
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tab("Ítems", !design, Modifier.weight(1f)) { design = false }
-            Tab("Tamaño y diseño", design, Modifier.weight(1f)) { design = true }
+            Tab(t(R.string.items), !design, Modifier.weight(1f)) { design = false }
+            Tab(t(R.string.size_design), design, Modifier.weight(1f)) { design = true }
         }
         Spacer(Modifier.height(10.dp))
         if (!design) {
@@ -278,7 +279,7 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
                 header = {
                     OutlinedTextField(
                         value = d.name, onValueChange = { d = d.copy(name = it) }, singleLine = true,
-                        label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(t(R.string.name)) }, modifier = Modifier.fillMaxWidth(),
                     )
                 },
                 onEditFolder = { save(); onEditFolder(it) },
@@ -289,20 +290,20 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SectionCard("Grilla") {
-                    SettingSlider("Columnas", "${d.columns}", d.columns.toFloat(), 2f..8f, steps = 5) { d = d.copy(columns = it.roundToInt()) }
-                    SettingSlider("Filas visibles", "${d.rows}", d.rows.toFloat(), 1f..10f, steps = 8) { d = d.copy(rows = it.roundToInt()) }
-                    Hint("Si hay más ítems que filas, se desplaza.")
-                    SettingSlider("Apps recientes", if (d.recents == 0) "Sin fila" else "${d.recents}", d.recents.toFloat(), 0f..10f, steps = 9) { d = d.copy(recents = it.roundToInt()) }
+                SectionCard(t(R.string.grid)) {
+                    SettingSlider(t(R.string.columns), "${d.columns}", d.columns.toFloat(), 2f..8f, steps = 5) { d = d.copy(columns = it.roundToInt()) }
+                    SettingSlider(t(R.string.visible_rows), "${d.rows}", d.rows.toFloat(), 1f..10f, steps = 8) { d = d.copy(rows = it.roundToInt()) }
+                    Hint(t(R.string.rows_scroll))
+                    SettingSlider(t(R.string.recent_apps), if (d.recents == 0) t(R.string.no_row) else "${d.recents}", d.recents.toFloat(), 0f..10f, steps = 9) { d = d.copy(recents = it.roundToInt()) }
                 }
-                SectionCard("Grupos de Q'app (abajo de todo)") {
-                    SettingSlider("Filas", if (d.qappRows == 0) "No mostrar" else "${d.qappRows}", d.qappRows.toFloat(), 0f..6f, steps = 5) { d = d.copy(qappRows = it.roundToInt()) }
+                SectionCard(t(R.string.qapp_groups_bottom)) {
+                    SettingSlider(t(R.string.rows), if (d.qappRows == 0) t(R.string.dont_show) else "${d.qappRows}", d.qappRows.toFloat(), 0f..6f, steps = 5) { d = d.copy(qappRows = it.roundToInt()) }
                     val all = Repo.config.value.qappGroups
-                    if (all.isEmpty()) Hint("Primero importá los grupos de Q'app (en la pestaña Launchpad).")
+                    if (all.isEmpty()) Hint(t(R.string.import_first))
                     else if (d.qappRows > 0) {
-                        Text("Color de la franja", style = MaterialTheme.typography.bodyLarge)
+                        Text(t(R.string.strip_color), style = MaterialTheme.typography.bodyLarge)
                         ColorRow(QappColors, d.qappColor) { d = d.copy(qappColor = it) }
-                        Hint(if (d.qappGroupIds.isEmpty()) "Se muestran todos los grupos. Destildá los que no quieras en este launchpad." else "${d.qappGroupIds.size} de ${all.size} grupos en este launchpad.")
+                        Hint(if (d.qappGroupIds.isEmpty()) t(R.string.groups_all_shown) else t(R.string.groups_of, d.qappGroupIds.size, all.size))
                         all.forEach { g ->
                             val on = d.qappGroupIds.isEmpty() || g.id in d.qappGroupIds
                             Row(
@@ -324,28 +325,28 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
                         }
                     }
                 }
-                SectionCard("Tamaño") {
-                    SettingSlider("Ancho de la ventana", "${d.widthPct}%", d.widthPct.toFloat(), 40f..100f) { d = d.copy(widthPct = it.roundToInt()) }
-                    SettingSlider("Tamaño de los íconos", "${d.iconSize}dp", d.iconSize.toFloat(), 28f..80f) { d = d.copy(iconSize = it.roundToInt()) }
-                    SettingSwitch("Mostrar nombres", null, d.showLabels) { d = d.copy(showLabels = it) }
-                    if (d.showLabels) SettingSlider("Tamaño del texto", "${d.labelSize}sp", d.labelSize.toFloat(), 8f..18f, steps = 9) { d = d.copy(labelSize = it.roundToInt()) }
-                    SettingSlider("Espacio entre ítems", "${d.spacing}dp", d.spacing.toFloat(), 0f..24f) { d = d.copy(spacing = it.roundToInt()) }
-                    SettingSlider("Margen interno", "${d.padding}dp", d.padding.toFloat(), 4f..32f) { d = d.copy(padding = it.roundToInt()) }
-                    SettingSlider("Esquinas redondeadas", "${d.corner}dp", d.corner.toFloat(), 0f..40f) { d = d.copy(corner = it.roundToInt()) }
+                SectionCard(t(R.string.size)) {
+                    SettingSlider(t(R.string.window_width), "${d.widthPct}%", d.widthPct.toFloat(), 40f..100f) { d = d.copy(widthPct = it.roundToInt()) }
+                    SettingSlider(t(R.string.icon_size), "${d.iconSize}dp", d.iconSize.toFloat(), 28f..80f) { d = d.copy(iconSize = it.roundToInt()) }
+                    SettingSwitch(t(R.string.show_names), null, d.showLabels) { d = d.copy(showLabels = it) }
+                    if (d.showLabels) SettingSlider(t(R.string.text_size), "${d.labelSize}sp", d.labelSize.toFloat(), 8f..18f, steps = 9) { d = d.copy(labelSize = it.roundToInt()) }
+                    SettingSlider(t(R.string.item_spacing), "${d.spacing}dp", d.spacing.toFloat(), 0f..24f) { d = d.copy(spacing = it.roundToInt()) }
+                    SettingSlider(t(R.string.padding), "${d.padding}dp", d.padding.toFloat(), 4f..32f) { d = d.copy(padding = it.roundToInt()) }
+                    SettingSlider(t(R.string.corners), "${d.corner}dp", d.corner.toFloat(), 0f..40f) { d = d.copy(corner = it.roundToInt()) }
                 }
-                SectionCard("Posición") {
+                SectionCard(t(R.string.position)) {
                     ChoiceChips(LpPosition.entries.map { it.name to it.label }, d.position) { d = d.copy(position = it) }
                 }
-                SectionCard("Colores") {
-                    Text("Fondo", style = MaterialTheme.typography.bodyLarge)
+                SectionCard(t(R.string.colors)) {
+                    Text(t(R.string.background), style = MaterialTheme.typography.bodyLarge)
                     ColorRow(BgColors, d.bgColor) { d = d.copy(bgColor = it) }
-                    SettingSlider("Opacidad del fondo", "${d.bgOpacity}%", d.bgOpacity.toFloat(), 0f..100f) { d = d.copy(bgOpacity = it.roundToInt()) }
-                    Text("Texto e íconos de acción", style = MaterialTheme.typography.bodyLarge)
+                    SettingSlider(t(R.string.bg_opacity), "${d.bgOpacity}%", d.bgOpacity.toFloat(), 0f..100f) { d = d.copy(bgOpacity = it.roundToInt()) }
+                    Text(t(R.string.action_fg), style = MaterialTheme.typography.bodyLarge)
                     ColorRow(TextColors, d.textColor) { d = d.copy(textColor = it) }
-                    SettingSwitch("Oscurecer lo de atrás", null, d.dim) { d = d.copy(dim = it) }
-                    SettingSwitch("Animación al abrir", null, d.animation) { d = d.copy(animation = it) }
+                    SettingSwitch(t(R.string.dim_behind), null, d.dim) { d = d.copy(dim = it) }
+                    SettingSwitch(t(R.string.open_animation), null, d.animation) { d = d.copy(animation = it) }
                 }
-                Button(onClick = { save(); openLaunchpad(ctx, d.id) }) { Text("Probar cómo queda") }
+                Button(onClick = { save(); openLaunchpad(ctx, d.id) }) { Text(t(R.string.preview_it)) }
                 Spacer(Modifier.height(120.dp))
             }
         }
@@ -354,10 +355,10 @@ private fun LaunchpadEditor(initial: Launchpad, folders: List<Folder>, onDismiss
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("¿Borrar «${d.name}»?") },
-            text = { Text("Los gestos que lo abrían van a dejar de hacer algo. Las carpetas no se borran.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; Repo.deleteLaunchpad(d.id); onDismiss() }) { Text("Borrar") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
+            title = { Text(t(R.string.delete_named_q, d.name)) },
+            text = { Text(t(R.string.delete_lp_text)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; Repo.deleteLaunchpad(d.id); onDismiss() }) { Text(t(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t(R.string.cancel)) } },
         )
     }
 }
@@ -411,9 +412,9 @@ private fun FolderEditor(initial: Folder, onDismiss: () -> Unit) {
         onBack = { Repo.saveFolder(f); onDismiss() },
         actions = {
             TextButton(onClick = { Repo.saveFolder(f); onDismiss() }) {
-                Icon(Icons.Filled.Check, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("Guardar")
+                Icon(Icons.Filled.Check, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(t(R.string.save))
             }
-            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Borrar carpeta", tint = MaterialTheme.colorScheme.error) }
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = t(R.string.delete_folder), tint = MaterialTheme.colorScheme.error) }
         },
     ) {
         ItemsEditor(
@@ -422,12 +423,12 @@ private fun FolderEditor(initial: Folder, onDismiss: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = f.name, onValueChange = { f = f.copy(name = it) }, singleLine = true,
-                        label = { Text("Nombre de la carpeta") }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(t(R.string.folder_name)) }, modifier = Modifier.fillMaxWidth(),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FolderIcon(44.dp, f.icon)
-                        OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Cambiar ícono") }
-                        if (f.icon.isNotBlank()) TextButton(onClick = { f = f.copy(icon = "") }) { Text("Original") }
+                        OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(t(R.string.change_icon)) }
+                        if (f.icon.isNotBlank()) TextButton(onClick = { f = f.copy(icon = "") }) { Text(t(R.string.original)) }
                     }
                 }
             },
@@ -439,10 +440,10 @@ private fun FolderEditor(initial: Folder, onDismiss: () -> Unit) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("¿Borrar la carpeta «${f.name}»?") },
-            text = { Text("Se saca de todos los launchpads donde esté.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; Repo.deleteFolder(f.id); onDismiss() }) { Text("Borrar") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
+            title = { Text(t(R.string.delete_folder_q, f.name)) },
+            text = { Text(t(R.string.delete_folder_text)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; Repo.deleteFolder(f.id); onDismiss() }) { Text(t(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t(R.string.cancel)) } },
         )
     }
 }
@@ -484,7 +485,7 @@ private fun ItemsEditor(
     ) {
         item { header() }
         item {
-            Hint("Tocá un ítem para cambiarle el nombre, el ícono o la acción. Con las flechas lo movés.")
+            Hint(t(R.string.items_hint))
         }
         itemsIndexed(items, key = { _, it -> it.id }) { i, it ->
             val folder = if (it.kind == LpKind.FOLDER) folders.firstOrNull { f -> f.id == it.folderId } else null
@@ -503,8 +504,8 @@ private fun ItemsEditor(
                 headlineContent = {
                     Text(
                         when (it.kind) {
-                            LpKind.FOLDER -> it.label.ifBlank { folder?.name ?: "Carpeta borrada" }
-                            LpKind.NEWLINE -> it.label.ifBlank { "— nueva línea —" }
+                            LpKind.FOLDER -> it.label.ifBlank { folder?.name ?: t(R.string.folder_deleted) }
+                            LpKind.NEWLINE -> it.label.ifBlank { t(R.string.newline_item) }
                             else -> it.label.ifBlank { it.action.label.takeIf { l -> ActionType.of(it.action.type) == ActionType.LAUNCH_APP && l.isNotBlank() } ?: it.action.describe() }
                         },
                         fontWeight = if (it.kind == LpKind.NEWLINE) FontWeight.SemiBold else FontWeight.Normal,
@@ -513,12 +514,12 @@ private fun ItemsEditor(
                 supportingContent = {
                     Text(
                         when (it.kind) {
-                            LpKind.FOLDER -> "Carpeta · ${folder?.items?.size ?: 0} ítems"
-                            LpKind.NEWLINE -> "Empieza una sección nueva"
+                            LpKind.FOLDER -> tp(R.plurals.folder_items, folder?.items?.size ?: 0, folder?.items?.size ?: 0)
+                            LpKind.NEWLINE -> t(R.string.newline_sub)
                             else -> when (ActionType.of(it.action.type)) {
-                                ActionType.LAUNCH_APP -> "Aplicación"
-                                ActionType.SHORTCUT -> "Acceso directo"
-                                else -> "Acción"
+                                ActionType.LAUNCH_APP -> t(R.string.application)
+                                ActionType.SHORTCUT -> t(R.string.shortcut)
+                                else -> t(R.string.action)
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -526,15 +527,15 @@ private fun ItemsEditor(
                 },
                 trailingContent = {
                     Row {
-                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Subir") }
-                        IconButton(onClick = { move(i, 1) }, enabled = i < items.lastIndex) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Bajar") }
+                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = t(R.string.move_up)) }
+                        IconButton(onClick = { move(i, 1) }, enabled = i < items.lastIndex) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = t(R.string.move_down)) }
                     }
                 },
             )
         }
         item {
             Button(onClick = { addMenu = true }, modifier = Modifier.padding(top = 8.dp)) {
-                Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Agregar")
+                Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(t(R.string.add))
             }
         }
     }
@@ -543,17 +544,17 @@ private fun ItemsEditor(
     if (addMenu) {
         AlertDialog(
             onDismissRequest = { addMenu = false },
-            title = { Text("Agregar") },
+            title = { Text(t(R.string.add)) },
             text = {
                 Column {
-                    AddRow(Icons.Filled.Bolt, "Acción") { addMenu = false; replacing = null; chooserFor = AddKind.ACTION }
-                    AddRow(Icons.Filled.Link, "Acceso directo") { addMenu = false; replacing = null; chooserFor = AddKind.SHORTCUT }
-                    AddRow(Icons.Filled.Apps, "Aplicación") { addMenu = false; replacing = null; chooserFor = AddKind.APP }
-                    if (allowFolders) AddRow(Icons.Filled.CreateNewFolder, "Carpeta") { addMenu = false; pickFolder = true }
-                    AddRow(Icons.Filled.HorizontalRule, "— Nueva línea —") { addMenu = false; newLine = true }
+                    AddRow(Icons.Filled.Bolt, t(R.string.action)) { addMenu = false; replacing = null; chooserFor = AddKind.ACTION }
+                    AddRow(Icons.Filled.Link, t(R.string.shortcut)) { addMenu = false; replacing = null; chooserFor = AddKind.SHORTCUT }
+                    AddRow(Icons.Filled.Apps, t(R.string.application)) { addMenu = false; replacing = null; chooserFor = AddKind.APP }
+                    if (allowFolders) AddRow(Icons.Filled.CreateNewFolder, t(R.string.folder)) { addMenu = false; pickFolder = true }
+                    AddRow(Icons.Filled.HorizontalRule, t(R.string.newline_item_cap)) { addMenu = false; newLine = true }
                 }
             },
-            confirmButton = { TextButton(onClick = { addMenu = false }) { Text("Cancelar") } },
+            confirmButton = { TextButton(onClick = { addMenu = false }) { Text(t(R.string.cancel)) } },
         )
     }
 
@@ -578,7 +579,7 @@ private fun ItemsEditor(
     if (pickFolder) {
         AlertDialog(
             onDismissRequest = { pickFolder = false },
-            title = { Text("Carpeta") },
+            title = { Text(t(R.string.folder)) },
             text = {
                 Column {
                     folders.forEach { f ->
@@ -587,16 +588,16 @@ private fun ItemsEditor(
                             verticalAlignment = Alignment.CenterVertically,
                         ) { FolderIcon(32.dp, f.icon); Spacer(Modifier.width(10.dp)); Text(f.name) }
                     }
-                    AddRow(Icons.Filled.CreateNewFolder, "Nueva carpeta…") {
+                    AddRow(Icons.Filled.CreateNewFolder, t(R.string.new_folder_dots)) {
                         pickFolder = false
-                        val f = Folder(name = "Carpeta ${folders.size + 1}")
+                        val f = Folder(name = t(R.string.folder_n, folders.size + 1))
                         Repo.saveFolder(f)
                         onChange(items + LpItem(kind = LpKind.FOLDER, folderId = f.id))
                         onEditFolder(f.id)
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { pickFolder = false }) { Text("Cancelar") } },
+            confirmButton = { TextButton(onClick = { pickFolder = false }) { Text(t(R.string.cancel)) } },
         )
     }
 
@@ -604,15 +605,15 @@ private fun ItemsEditor(
         var title by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { newLine = false },
-            title = { Text("Nueva línea") },
+            title = { Text(t(R.string.newline)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Hint("Corta la grilla y empieza una sección. Si le ponés título, aparece arriba (como «Access» en GMD).")
-                    OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text("Título (opcional)") })
+                    Hint(t(R.string.newline_hint))
+                    OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text(t(R.string.title_optional)) })
                 }
             },
-            confirmButton = { TextButton(onClick = { newLine = false; onChange(items + LpItem(kind = LpKind.NEWLINE, label = title.trim())) }) { Text("Agregar") } },
-            dismissButton = { TextButton(onClick = { newLine = false }) { Text("Cancelar") } },
+            confirmButton = { TextButton(onClick = { newLine = false; onChange(items + LpItem(kind = LpKind.NEWLINE, label = title.trim())) }) { Text(t(R.string.add)) } },
+            dismissButton = { TextButton(onClick = { newLine = false }) { Text(t(R.string.cancel)) } },
         )
     }
 
@@ -657,27 +658,27 @@ private fun ItemDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (item.kind == LpKind.NEWLINE) "Nueva línea" else "Ítem") },
+        title = { Text(if (item.kind == LpKind.NEWLINE) t(R.string.newline) else t(R.string.item)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = cur.label, onValueChange = { v -> cur = cur.copy(label = v) }, singleLine = true,
-                    label = { Text(if (item.kind == LpKind.NEWLINE) "Título de la sección" else "Nombre (vacío = el original)") },
+                    label = { Text(if (item.kind == LpKind.NEWLINE) t(R.string.section_title) else t(R.string.name_or_original)) },
                 )
                 if (item.kind != LpKind.NEWLINE) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.kind == LpKind.FOLDER) FolderIcon(40.dp, cur.icon) else ActionIcon(cur.action, 40.dp, customIcon = cur.icon)
-                        OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Cambiar ícono") }
-                        if (cur.icon.isNotBlank()) TextButton(onClick = { cur = cur.copy(icon = "") }) { Text("Original") }
+                        OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(t(R.string.change_icon)) }
+                        if (cur.icon.isNotBlank()) TextButton(onClick = { cur = cur.copy(icon = "") }) { Text(t(R.string.original)) }
                     }
                 }
-                if (item.kind == LpKind.ACTION) TextButton(onClick = onChangeAction) { Text("Cambiar la acción…") }
-                if (onOpenFolder != null) TextButton(onClick = onOpenFolder) { Text("Editar el contenido de la carpeta…") }
-                TextButton(onClick = onDelete) { Text("Quitar del launchpad", color = MaterialTheme.colorScheme.error) }
+                if (item.kind == LpKind.ACTION) TextButton(onClick = onChangeAction) { Text(t(R.string.change_action)) }
+                if (onOpenFolder != null) TextButton(onClick = onOpenFolder) { Text(t(R.string.edit_folder)) }
+                TextButton(onClick = onDelete) { Text(t(R.string.remove_from_lp), color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(cur) }) { Text("Listo") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onSave(cur) }) { Text(t(R.string.done)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t(R.string.cancel)) } },
     )
 }
 
@@ -708,7 +709,7 @@ private fun EditorDialog(
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
                 BackHandler { onBack() }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.back)) }
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     actions()
                 }

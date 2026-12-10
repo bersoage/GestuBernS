@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
@@ -75,19 +80,20 @@ fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScr
     var pickDevice by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
+    var langDialog by remember { mutableStateOf(false) }
 
     fun set(change: (AppSettings) -> AppSettings) = Repo.updateSettings(change = change)
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             val ok = runCatching { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(Repo.exportJson().toByteArray()) } != null }.getOrDefault(false)
-            message = if (ok) "Backup guardado" else "No se pudo guardar"
+            message = if (ok) t(R.string.backup_saved) else t(R.string.save_failed)
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val text = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
-            message = if (text != null && Repo.importJson(text)) "Configuración restaurada" else "Ese archivo no es un backup de GestuBernS"
+            message = if (text != null && Repo.importJson(text)) t(R.string.config_restored) else t(R.string.not_g2b_backup)
         }
     }
 
@@ -95,19 +101,59 @@ fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScr
         Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Ajustes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        Text(t(R.string.settings), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         message?.let { SectionCard { Text(it) } }
 
+        // ---------------- Idioma (2026-12-10) ----------------
+        // Ícono universal de idioma (globos 文 / A, pedido de Ber): se reconoce aunque el menú esté en otro idioma.
+        SectionCard {
+            val cur = app.gestuberns.Lang.current()
+            val i = app.gestuberns.Lang.CODES.indexOf(cur).coerceAtLeast(0)
+            Row(Modifier.fillMaxWidth().clickable { langDialog = true }.heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_language), null, Modifier.size(30.dp))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t(R.string.language), style = MaterialTheme.typography.bodyLarge)
+                    Text(if (i == 0) t(R.string.language_system) else app.gestuberns.Lang.NATIVE[i],
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+            }
+        }
+        if (langDialog) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { langDialog = false },
+            icon = { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_language), null, Modifier.size(40.dp)) },
+            title = { Text(t(R.string.language)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    val cur = app.gestuberns.Lang.current()
+                    app.gestuberns.Lang.CODES.forEachIndexed { i, code ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            langDialog = false
+                            app.gestuberns.Lang.set(code)
+                            if (android.os.Build.VERSION.SDK_INT < 33) (ctx as? android.app.Activity)?.recreate()
+                        }.heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.RadioButton(selected = code == cur, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(if (i == 0) t(R.string.language_system) else app.gestuberns.Lang.NATIVE[i])
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { langDialog = false }) { Text(t(R.string.cancel)) } },
+        )
+
         // ---------------- Apariencia ----------------
-        SectionCard("Apariencia") {
-            Text("Modo", style = MaterialTheme.typography.bodyLarge)
+        SectionCard(t(R.string.appearance)) {
+            Text(t(R.string.mode), style = MaterialTheme.typography.bodyLarge)
             ChoiceChips(BackgroundNames.toList(), s.background) { v -> set { it.copy(background = v) } }
             if (s.background == "AUTO") {
-                Text("Cuando el sistema está oscuro", style = MaterialTheme.typography.bodyLarge)
+                Text(t(R.string.when_dark), style = MaterialTheme.typography.bodyLarge)
                 ChoiceChips(DarkStyleNames.toList(), s.darkStyle) { v -> set { it.copy(darkStyle = v) } }
             }
 
-            Text("Color de resaltado", style = MaterialTheme.typography.bodyLarge)
+            Text(t(R.string.accent_color), style = MaterialTheme.typography.bodyLarge)
             val dark = currentStyle(s) != "LIGHT"
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AccentOrder.forEach { i ->
@@ -122,111 +168,114 @@ fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScr
                 }
             }
             if (s.accent == AppSettings.CUSTOM_ACCENT && !s.dynamicColor) {
-                SettingSlider("Tono propio", "${s.customHue.roundToInt()}°", s.customHue, 0f..359f) { v ->
+                SettingSlider(t(R.string.custom_hue), "${s.customHue.roundToInt()}°", s.customHue, 0f..359f) { v ->
                     Repo.updateSettings(backup = false) { it.copy(customHue = v) }
                 }
             }
             if (Build.VERSION.SDK_INT >= 31) {
-                SettingSwitch("Material You", "Tomar los colores del fondo de pantalla", s.dynamicColor) { v -> set { it.copy(dynamicColor = v) } }
+                SettingSwitch("Material You", t(R.string.material_you_sub), s.dynamicColor) { v -> set { it.copy(dynamicColor = v) } }
             }
         }
 
         // ---------------- Gestos ----------------
-        SectionCard("Gestos") {
+        SectionCard(t(R.string.gestures)) {
             SettingSlider(
-                "Largo del deslizamiento", "×" + String.format(Locale.US, "%.1f", s.swipeSize),
+                t(R.string.swipe_length), "×" + String.format(Locale.US, "%.1f", s.swipeSize),
                 s.swipeSize, 0.5f..2f,
             ) { v -> Repo.updateSettings(backup = false) { it.copy(swipeSize = (v * 10).roundToInt() / 10f) } }
-            Hint("Más alto = hay que deslizar más para que cuente (menos gestos por accidente).")
-            SettingSwitch("Diagonales sin acción → dirección recta", "Si deslizás en diagonal y no le asignaste nada, hace lo de la dirección más cercana", s.diagonalFallback) { v -> set { it.copy(diagonalFallback = v) } }
-            Hint("Dónde funciona cada gesto (inicio, apps, notificaciones, bloqueo, con teclado) se elige en el propio gesto, en la pestaña Avanzado.")
+            Hint(t(R.string.swipe_length_sub))
+            SettingSwitch(t(R.string.diag_fallback), t(R.string.diag_fallback_sub), s.diagonalFallback) { v -> set { it.copy(diagonalFallback = v) } }
+            Hint(t(R.string.where_hint))
         }
 
         // ---------------- Aviso ----------------
-        SectionCard("Aviso al hacer un gesto") {
-            SettingSlider("Vibración", if (s.vibration == 0) "Apagada" else "${s.vibration}%", s.vibration.toFloat(), 0f..100f) { v ->
+        SectionCard(t(R.string.gesture_feedback)) {
+            SettingSlider(t(R.string.vibration), if (s.vibration == 0) t(R.string.off_f) else "${s.vibration}%", s.vibration.toFloat(), 0f..100f) { v ->
                 Repo.updateSettings(backup = false) { it.copy(vibration = (v / 5).roundToInt() * 5) }
             }
-            SettingSwitch("Mostrar cartel", "Muestra el gesto y la acción abajo de la pantalla", s.showToast) { v -> set { it.copy(showToast = v) } }
+            SettingSwitch(t(R.string.show_banner), t(R.string.show_banner_sub), s.showToast) { v -> set { it.copy(showToast = v) } }
         }
 
         // ---------------- Motor ----------------
-        SectionCard("Motor") {
-            Text("Permisos", style = MaterialTheme.typography.bodyLarge)
+        SectionCard(t(R.string.engine)) {
+            Text(t(R.string.permissions), style = MaterialTheme.typography.bodyLarge)
             ChoiceChips(ModePref.entries.map { it.name to it.label }, s.mode) { v -> set { it.copy(mode = v) } }
-            Hint("Automático: usa root si hay, y si no, Shizuku.")
-            Text("Pantalla táctil", style = MaterialTheme.typography.bodyLarge)
-            Hint(if (s.touchDevice.isBlank()) "Detectada sola" else "Elegida a mano: ${s.touchDevice}")
+            Hint(t(R.string.perms_auto))
+            Text(t(R.string.touchscreen), style = MaterialTheme.typography.bodyLarge)
+            Hint(if (s.touchDevice.isBlank()) t(R.string.auto_detected) else t(R.string.manual_device, s.touchDevice))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickDevice = true }) { Text("Elegir…") }
-                OutlinedButton(onClick = { Brain.restartEngine(); message = "Motor reiniciado" }) { Text("Reiniciar motor") }
+                OutlinedButton(onClick = { pickDevice = true }) { Text(t(R.string.choose)) }
+                OutlinedButton(onClick = { Brain.restartEngine(); message = t(R.string.engine_restarted) }) { Text(t(R.string.restart_engine)) }
             }
-            Text("Modo del servicio", style = MaterialTheme.typography.bodyLarge)
+            Text(t(R.string.service_mode), style = MaterialTheme.typography.bodyLarge)
             ChoiceChips(
                 listOf(
-                    ServiceMode.AUTO to "Automático",
-                    ServiceMode.NO_A11Y to "Sin accesibilidad (como GMD)",
-                    ServiceMode.A11Y to "Con accesibilidad",
+                    ServiceMode.AUTO to t(R.string.automatic),
+                    ServiceMode.NO_A11Y to t(R.string.no_a11y_gmd),
+                    ServiceMode.A11Y to t(R.string.with_a11y),
                 ),
                 s.serviceMode,
             ) { v -> set { it.copy(serviceMode = v) }; Brain.ensure(ctx) }
             Hint(
                 when (s.serviceMode) {
-                    ServiceMode.NO_A11Y -> "Todo con root o Shizuku y una notificación fija, como hacía GMD."
-                    ServiceMode.A11Y -> "Usa el servicio de accesibilidad. Sin root ni Shizuku, solo gestos de 1 dedo desde los bordes."
-                    else -> "Si el servicio de accesibilidad está prendido lo usa; si no, con root o Shizuku arranca sin accesibilidad."
+                    ServiceMode.NO_A11Y -> t(R.string.mode_no_a11y_sub)
+                    ServiceMode.A11Y -> t(R.string.mode_a11y_sub)
+                    else -> t(R.string.mode_auto_sub)
                 }
             )
-            SettingSwitch("Mostrar las tiras de borde", "Solo en modo sin root: pinta las zonas invisibles de los bordes para verlas", s.showStrips) { v -> set { it.copy(showStrips = v) } }
-            SettingSwitch("Mantener vivo", "Si HyperOS apaga el servicio, lo vuelve a prender con root o Shizuku (y al reiniciar el celular)", s.keepAlive) { v -> set { it.copy(keepAlive = v) } }
+            SettingSwitch(t(R.string.show_strips), t(R.string.show_strips_sub), s.showStrips) { v -> set { it.copy(showStrips = v) } }
+            SettingSwitch(t(R.string.keep_alive), t(R.string.keep_alive_sub), s.keepAlive) { v -> set { it.copy(keepAlive = v) } }
         }
 
         // ---------------- Backup ----------------
-        SectionCard("Backup") {
-            SettingSwitch("Backup automático", "Cada cambio se guarda en Descargas/GestuBernS/${Repo.BACKUP_NAME}", s.autoBackup) { v ->
+        SectionCard(t(R.string.backup)) {
+            SettingSwitch(t(R.string.auto_backup), t(R.string.auto_backup_sub, Repo.BACKUP_NAME), s.autoBackup) { v ->
                 set { it.copy(autoBackup = v) }
                 if (v) scope.launch { Repo.writeDownloadsBackup() }
             }
-            Hint("Además, Android guarda la configuración en tu cuenta de Google y la devuelve sola si reinstalás.")
+            Hint(t(R.string.android_backup))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { exporter.launch("gestuberns-backup.json") }) { Text("Exportar") }
-                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Importar") }
-                TextButton(onClick = { confirmReset = true }) { Text("Gestos de fábrica") }
+                Button(onClick = { exporter.launch("gestuberns-backup.json") }) { Text(t(R.string.export)) }
+                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(t(R.string.import_)) }
+                TextButton(onClick = { confirmReset = true }) { Text(t(R.string.factory_gestures)) }
             }
         }
 
         // ---------------- Actualizaciones ----------------
-        SectionCard("Actualizaciones") {
-            SettingSwitch("Buscar actualizaciones", "Consulta GitHub dos veces por día", s.checkUpdates) { v -> set { it.copy(checkUpdates = v) } }
-            SettingSwitch("Instalarlas solas", "Con root o Shizuku, sin preguntar", s.autoInstall) { v -> set { it.copy(autoInstall = v) } }
+        SectionCard(t(R.string.updates)) {
+            SettingSwitch(t(R.string.check_updates), t(R.string.check_updates_sub), s.checkUpdates) { v -> set { it.copy(checkUpdates = v) } }
+            SettingSwitch(t(R.string.auto_install), t(R.string.auto_install_sub), s.autoInstall) { v -> set { it.copy(autoInstall = v) } }
             val last = if (s.lastUpdateCheck == 0L) "nunca" else SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(s.lastUpdateCheck))
-            Hint("Versión instalada: ${BuildConfig.VERSION_NAME} · última consulta: $last")
+            Hint(t(R.string.installed_version, BuildConfig.VERSION_NAME, last))
             OutlinedButton(enabled = !checking, onClick = {
                 checking = true
                 scope.launch {
                     val latest = Updater.latestBeta()
                     checking = false
-                    if (latest == null) { message = "No pude consultar GitHub"; return@launch }
+                    if (latest == null) { message = t(R.string.github_failed); return@launch }
                     Repo.updateSettings(backup = false) { it.copy(lastUpdateCheck = System.currentTimeMillis(), latestBeta = latest) }
-                    message = if (latest > BuildConfig.BETA) "Hay una beta nueva: $latest" else "Estás al día"
+                    message = if (latest > BuildConfig.BETA) t(R.string.new_beta, latest) else t(R.string.up_to_date)
                 }
-            }) { Text(if (checking) "Buscando…" else "Buscar ahora") }
+            }) { Text(if (checking) t(R.string.searching) else t(R.string.check_now)) }
             if (s.latestBeta > BuildConfig.BETA) UpdateBox(s.latestBeta)
         }
 
         if (s.hidePartner) PartnerCard()
 
-        SectionCard("Acerca de") {
+        SectionCard(t(R.string.about)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("GestuBernS", fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                    Text("Versión ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Creada por Bernardo Soage", modifier = Modifier.padding(top = 8.dp))
-                    Text("Corrientes, Argentina · 2026", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t(R.string.version_n, BuildConfig.VERSION_NAME), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t(R.string.created_by), modifier = Modifier.padding(top = 8.dp))
+                    Text(t(R.string.made_in), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
-                    Hint("Probala con Q'app ❄️: congela las apps que no usás y GestuBernS te las abre con un gesto.")
+                    Hint(t(R.string.qapp_about))
                     TextButton(onClick = { Updater.openInBrowser(ctx, Updater.REPO_URL) }, contentPadding = PaddingValues(0.dp)) {
-                        Text("Ver el proyecto en GitHub")
+                        Text(t(R.string.see_github_project))
+                    }
+                    TextButton(onClick = { Updater.openInBrowser(ctx, "https://github.com/bersoage/GestuBernS/issues") }, contentPadding = PaddingValues(0.dp)) {
+                        Text(t(R.string.translation_help))
                     }
                 }
                 Spacer(Modifier.width(14.dp))
@@ -245,11 +294,11 @@ fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScr
     if (pickDevice) {
         AlertDialog(
             onDismissRequest = { pickDevice = false },
-            title = { Text("Pantalla táctil") },
+            title = { Text(t(R.string.touchscreen)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { set { it.copy(touchDevice = "") }; pickDevice = false }) { Text("Detectar sola (recomendado)") }
-                    if (devices.isEmpty()) Hint("Todavía no se buscaron dispositivos: prendé el servicio y volvé.")
+                    TextButton(onClick = { set { it.copy(touchDevice = "") }; pickDevice = false }) { Text(t(R.string.detect_auto)) }
+                    if (devices.isEmpty()) Hint(t(R.string.no_devices_yet))
                     devices.forEach { d ->
                         TextButton(onClick = { set { it.copy(touchDevice = d.path) }; pickDevice = false }) {
                             Text("${d.name} (${d.path})" + if (d.path == s.touchDevice) " ✓" else "")
@@ -257,23 +306,23 @@ fun SettingsScreen(scroll: androidx.compose.foundation.ScrollState = rememberScr
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { pickDevice = false }) { Text("Cerrar") } },
+            confirmButton = { TextButton(onClick = { pickDevice = false }) { Text(t(R.string.close)) } },
         )
     }
 
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("¿Volver a los gestos de fábrica?") },
-            text = { Text("Se borran todas tus asignaciones de gestos. Los ajustes quedan como están.") },
+            title = { Text(t(R.string.factory_q)) },
+            text = { Text(t(R.string.factory_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     Repo.update { it.copy(items = Defaults.items) }
                     confirmReset = false
-                    message = "Gestos restaurados"
-                }) { Text("Sí, restaurar") }
+                    message = t(R.string.gestures_restored)
+                }) { Text(t(R.string.yes_restore)) }
             },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(t(R.string.cancel)) } },
         )
     }
 }
@@ -303,8 +352,8 @@ private fun Swatch(color: Color, selected: Boolean, icon: Boolean = false, onCli
         contentAlignment = Alignment.Center,
     ) {
         when {
-            selected -> Icon(Icons.Filled.Check, contentDescription = "Elegido", tint = Color.Black.copy(alpha = 0.7f))
-            icon -> Icon(Icons.Filled.Palette, contentDescription = "Color propio", tint = Color.Black.copy(alpha = 0.6f))
+            selected -> Icon(Icons.Filled.Check, contentDescription = t(R.string.selected), tint = Color.Black.copy(alpha = 0.7f))
+            icon -> Icon(Icons.Filled.Palette, contentDescription = t(R.string.custom_color), tint = Color.Black.copy(alpha = 0.6f))
         }
     }
 }

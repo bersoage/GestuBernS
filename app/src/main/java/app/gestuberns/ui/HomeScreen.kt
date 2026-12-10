@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +84,7 @@ fun HomeScreen() {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val text = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
-            message = if (text != null && Repo.importJson(text)) "Configuración restaurada" else "Ese archivo no es un backup de GestuBernS"
+            message = if (text != null && Repo.importJson(text)) t(R.string.config_restored) else t(R.string.not_g2b_backup)
             showRestore = false
         }
     }
@@ -91,9 +94,9 @@ fun HomeScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
-            Text("Estado", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+            Text(t(R.string.status), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
             Text(
-                "Gestos multitáctiles para todo el celular · ${BuildConfig.VERSION_NAME}",
+                t(R.string.tagline, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -101,11 +104,11 @@ fun HomeScreen() {
         message?.let { SectionCard { Text(it) } }
 
         if (showRestore) {
-            SectionCard("¿Venís de un formateo?") {
-                Hint("Si tenés un backup (por ejemplo en Descargas/GestuBernS), lo podés cargar ahora y queda todo como antes.")
+            SectionCard(t(R.string.restore_q)) {
+                Hint(t(R.string.restore_q_text))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Cargar backup") }
-                    TextButton(onClick = { showRestore = false }) { Text("Empezar de cero") }
+                    Button(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(t(R.string.load_backup)) }
+                    TextButton(onClick = { showRestore = false }) { Text(t(R.string.start_fresh)) }
                 }
             }
         }
@@ -113,12 +116,12 @@ fun HomeScreen() {
         SectionCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Gestos activados", style = MaterialTheme.typography.titleMedium)
+                    Text(t(R.string.gestures_enabled), style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            !s.enabled -> "Apagados"
-                            s.paused -> "En pausa (acción «Pausar / reanudar gestos»)"
-                            else -> "Funcionando en todas las apps"
+                            !s.enabled -> t(R.string.off_pl)
+                            s.paused -> t(R.string.paused_by_action)
+                            else -> t(R.string.working_all_apps)
                         },
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -126,33 +129,33 @@ fun HomeScreen() {
                 Switch(checked = s.enabled, onCheckedChange = { v -> Repo.updateSettings { it.copy(enabled = v, paused = false) } })
             }
             if (s.paused) {
-                OutlinedButton(onClick = { Repo.updateSettings(backup = false) { it.copy(paused = false) } }) { Text("Reanudar gestos") }
+                OutlinedButton(onClick = { Repo.updateSettings(backup = false) { it.copy(paused = false) } }) { Text(t(R.string.resume_gestures)) }
             }
         }
 
-        SectionCard("Estado") {
+        SectionCard(t(R.string.status)) {
             // 1. Permisos
             when (mode) {
-                Mode.ROOT -> StatusLine(Tone.OK, "Motor con root")
-                Mode.SHIZUKU -> StatusLine(Tone.OK, "Motor con Shizuku", "Si reiniciás el celular, acordate de volver a iniciar Shizuku.")
+                Mode.ROOT -> StatusLine(Tone.OK, t(R.string.engine_root))
+                Mode.SHIZUKU -> StatusLine(Tone.OK, t(R.string.engine_shizuku), t(R.string.shizuku_reboot))
                 Mode.NONE -> StatusLine(
-                    Tone.WARN, "Sin root ni Shizuku",
-                    if (shizukuRunning) "Shizuku está corriendo: falta darle permiso a GestuBernS."
-                    else "GestuBernS necesita root (Magisk, KernelSU, APatch) o Shizuku para leer los toques.",
+                    Tone.WARN, t(R.string.no_root_shizuku),
+                    if (shizukuRunning) t(R.string.shizuku_needs_perm)
+                    else t(R.string.needs_root_text),
                 )
             }
             if (mode == Mode.NONE) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (shizukuRunning) Button(onClick = { Shell.requestShizukuPermission() }) { Text("Dar permiso a Shizuku") }
+                    if (shizukuRunning) Button(onClick = { Shell.requestShizukuPermission() }) { Text(t(R.string.grant_shizuku)) }
                     OutlinedButton(onClick = {
                         scope.launch {
-                            message = "Pidiendo root… (aceptá el cartel de Magisk / KernelSU)"
+                            message = t(R.string.asking_root)
                             val ok = withContext(Dispatchers.IO) { Shell.hasRoot(force = true) }
-                            message = if (ok) "¡Root concedido!" else "No hay root (o lo negaste)."
+                            message = if (ok) t(R.string.root_granted) else t(R.string.no_root_denied)
                             if (ok) Brain.restartEngine()
                             refresh++
                         }
-                    }) { Text("Pedir root") }
+                    }) { Text(t(R.string.ask_root)) }
                 }
             }
 
@@ -162,45 +165,45 @@ fun HomeScreen() {
             when {
                 !s.enabled -> Unit
                 viaA11y && mode == Mode.NONE -> StatusLine(
-                    Tone.OK, "Servicio de accesibilidad activo",
-                    "Sin root ni Shizuku solo andan los gestos de 1 dedo desde los bordes (tiras invisibles).",
+                    Tone.OK, t(R.string.a11y_active),
+                    t(R.string.a11y_only_edges),
                 )
-                viaA11y -> StatusLine(Tone.OK, "Servicio de accesibilidad activo")
+                viaA11y -> StatusLine(Tone.OK, t(R.string.a11y_active))
                 fgsRunning -> StatusLine(
-                    Tone.OK, "Servicio activo, sin accesibilidad (como GMD)",
-                    "La notificación fija lo mantiene vivo. La podés silenciar u ocultar desde los ajustes de notificaciones.",
+                    Tone.OK, t(R.string.service_no_a11y),
+                    t(R.string.service_no_a11y_text),
                 )
                 else -> StatusLine(
-                    Tone.WARN, "Servicio apagado",
+                    Tone.WARN, t(R.string.service_off),
                     when {
-                        mode != Mode.NONE && sm != ServiceMode.A11Y -> "Tocá «Arrancar» para prenderlo sin accesibilidad."
-                        a11yOn -> "El servicio de accesibilidad está tildado pero HyperOS lo frenó."
-                        else -> "Sin root ni Shizuku hace falta el servicio de accesibilidad (solo gestos desde los bordes)."
+                        mode != Mode.NONE && sm != ServiceMode.A11Y -> t(R.string.tap_start)
+                        a11yOn -> t(R.string.a11y_stopped)
+                        else -> t(R.string.a11y_needed)
                     },
                 )
             }
             if (s.enabled && !viaA11y && !fgsRunning) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (mode != Mode.NONE && sm != ServiceMode.A11Y) {
-                        Button(onClick = { Brain.ensure(ctx); message = "Arrancando el servicio…"; refresh++ }) { Text("Arrancar") }
+                        Button(onClick = { Brain.ensure(ctx); message = t(R.string.starting_service); refresh++ }) { Text(t(R.string.start)) }
                     }
                     if (sm != ServiceMode.NO_A11Y) {
                         OutlinedButton(onClick = {
                             scope.launch {
                                 val ok = mode != Mode.NONE && withContext(Dispatchers.IO) { A11y.enableWithShell(ctx, mode) }
                                 if (!ok) {
-                                    message = "Buscá «GestuBernS · gestos» y prendelo. Si Android no te deja, tocá «Info de la app» → ⋮ → «Permitir ajustes restringidos»."
+                                    message = t(R.string.a11y_howto)
                                     A11y.openSettings(ctx)
-                                } else message = "Servicio de accesibilidad activado con ${mode.label}"
+                                } else message = t(R.string.a11y_enabled_with, mode.label)
                                 refresh++
                             }
-                        }) { Text("Usar accesibilidad") }
+                        }) { Text(t(R.string.use_a11y)) }
                     }
-                    OutlinedButton(onClick = { HyperOs.appInfo(ctx) }) { Text("Info de la app") }
+                    OutlinedButton(onClick = { HyperOs.appInfo(ctx) }) { Text(t(R.string.app_info)) }
                 }
             }
             if (s.enabled && fgsRunning && !a11yRunning && sm == ServiceMode.AUTO) {
-                Hint("Opcional: con el servicio de accesibilidad las acciones son un toque más rápidas y no hace falta la notificación fija.")
+                Hint(t(R.string.a11y_optional))
             }
 
             // 3. Motor de toques
@@ -215,8 +218,8 @@ fun HomeScreen() {
             // 4. Último gesto
             StatusLine(
                 Tone.INFO,
-                if (lastGesture.isBlank()) "Todavía no hiciste ningún gesto" else "Último gesto: $lastGesture",
-                if (lastGesture.isBlank()) "Probá deslizar con 3 dedos y fijate acá." else null,
+                if (lastGesture.isBlank()) t(R.string.no_gesture_yet) else t(R.string.last_gesture_named, lastGesture),
+                if (lastGesture.isBlank()) t(R.string.try_3f) else null,
             )
         }
 
@@ -225,12 +228,12 @@ fun HomeScreen() {
         if (!s.hidePartner) PartnerCard(onHide = { Repo.updateSettings { it.copy(hidePartner = true) } })
 
         if (HyperOs.isXiaomi) {
-            SectionCard("Para que HyperOS no lo mate") {
-                Hint("1. Inicio automático: prendido.\n2. Batería: «Sin restricciones».\n3. Otros permisos: «Mostrar ventanas emergentes en segundo plano» (para abrir apps con gestos).\n4. En Ajustes → Ajustes adicionales → Atajos de gestos, apagá la captura con 3 dedos si usás 3 dedos ↓.")
+            SectionCard(t(R.string.hyperos_title)) {
+                Hint(t(R.string.hyperos_steps))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(onClick = { HyperOs.autostart(ctx) }) { Text("Inicio automático") }
-                    OutlinedButton(onClick = { HyperOs.battery(ctx) }) { Text("Batería") }
-                    OutlinedButton(onClick = { HyperOs.otherPermissions(ctx) }) { Text("Otros permisos") }
+                    OutlinedButton(onClick = { HyperOs.autostart(ctx) }) { Text(t(R.string.autostart)) }
+                    OutlinedButton(onClick = { HyperOs.battery(ctx) }) { Text(t(R.string.battery)) }
+                    OutlinedButton(onClick = { HyperOs.otherPermissions(ctx) }) { Text(t(R.string.other_perms)) }
                 }
             }
         }

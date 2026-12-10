@@ -1,5 +1,8 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,10 +47,10 @@ import androidx.compose.ui.Modifier
 fun Root(startTab: Int) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     val tabs = listOf(
-        Triple("Gestos", Icons.Filled.TouchApp, 0),
+        Triple(t(R.string.gestures), Icons.Filled.TouchApp, 0),
         Triple("Launchpad", Icons.Filled.Apps, 1),
-        Triple("Estado", Icons.Filled.MonitorHeart, 2),
-        Triple("Ajustes", Icons.Filled.Settings, 3),
+        Triple(t(R.string.status), Icons.Filled.MonitorHeart, 2),
+        Triple(t(R.string.settings), Icons.Filled.Settings, 3),
     )
     Scaffold(
         modifier = Modifier.glassBackground(),

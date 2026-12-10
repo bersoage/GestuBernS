@@ -1,5 +1,9 @@
 package app.gestuberns.ui
 
+import app.gestuberns.R
+import app.gestuberns.t
+import app.gestuberns.tp
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -42,8 +46,8 @@ fun GesturePreview(fingers: Int, kind: Kind?, modifier: Modifier = Modifier) {
     )
     val dot = MaterialTheme.colorScheme.primary
     val faint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    val desc = (if (fingers == 1) "1 dedo" else "$fingers dedos") + " · " + (kind?.label ?: "sin movimiento")
-    Canvas(modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = "Vista previa: $desc" }) {
+    val desc = (if (fingers == 1) t(R.string.one_finger) else tp(R.plurals.fingers_n, fingers, fingers)) + " · " + (kind?.label ?: t(R.string.no_movement))
+    Canvas(modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = t(R.string.preview_named, desc) }) {
         // Cuadrícula muy suave, como una pantalla
         val step = 24.dp.toPx()
         var x = step

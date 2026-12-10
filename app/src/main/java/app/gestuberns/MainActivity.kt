@@ -18,6 +18,8 @@ import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(app.gestuberns.Lang.wrap(base)) }
+
     companion object {
         /** Pestaña a abrir (0 gestos, 1 launchpad, 2 estado, 3 ajustes). */
         const val EXTRA_TAB = "tab"

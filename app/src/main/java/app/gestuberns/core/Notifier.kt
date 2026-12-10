@@ -1,5 +1,7 @@
 package app.gestuberns.core
 
+import app.gestuberns.t
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -17,8 +19,8 @@ object Notifier {
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CH_UPDATES, "Actualizaciones", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Aviso cuando hay una beta nueva de GestuBernS" }
+            NotificationChannel(CH_UPDATES, t(R.string.updates), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = t(R.string.ch_updates_desc) }
         )
     }
 
@@ -32,8 +34,8 @@ object Notifier {
         )
         val n = NotificationCompat.Builder(ctx, CH_UPDATES)
             .setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle("GestuBernS beta $beta disponible")
-            .setContentText("Tocá para instalarla")
+            .setContentTitle(t(R.string.beta_available, beta))
+            .setContentText(t(R.string.tap_to_install))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
