@@ -23,6 +23,17 @@ Nació para reemplazar a **GMD Gesture Control**, que quedó abandonada en 2018 
 Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS está hecha de cero, con código moderno de
 64 bits, y pensada para **HyperOS** y Android 16/17.
 
+## 📸 Así se ve
+
+<p align="center">
+  <img src="docs/capturas/gestos.png" width="19%" alt="Tus gestos">
+  <img src="docs/capturas/editor.png" width="19%" alt="Editor de gesto">
+  <img src="docs/capturas/launchpad.png" width="19%" alt="Launchpad flotante con la franja de Q'app">
+  <img src="docs/capturas/estado.png" width="19%" alt="Estado">
+  <img src="docs/capturas/ajustes.png" width="19%" alt="Ajustes">
+</p>
+<p align="center"><sub>Tus gestos · Editor con vista previa · Launchpad con la franja de Q'app · Estado · Ajustes</sub></p>
+
 ## ✨ Qué hace
 
 | | |
@@ -34,7 +45,8 @@ Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS
 | 🏠 **Dónde funciona** | Pantalla de inicio, apps, panel de notificaciones y pantalla bloqueada; con o sin teclado. |
 | 🎯 **33 acciones** | Atrás, inicio, recientes, notificaciones, captura, bloquear, abrir apps, accesos directos, launchpad, app anterior, cerrar la app, multimedia, linterna, WiFi, Bluetooth, datos, rotación, No molestar, páginas web, búsquedas, teclas, comandos de shell y Tasker. |
 | 🚀 **Launchpad flotante** | Ventana con tus apps recientes, carpetas, accesos directos y acciones, con columnas, filas, tamaños, posición y colores a gusto. |
-| 🎨 **Temas** | Claro, azul noche, gris carbón, negro OLED o según el sistema; 8 colores de resaltado, uno propio o Material You. |
+| 🎨 **Temas** | Vidrio ahumado (el de fábrica), claro, azul noche, gris carbón, negro OLED o según el sistema; 8 colores de resaltado, uno propio o Material You. |
+| 🪟 **Pantalla dividida** | Un gesto para partir la pantalla en dos apps, con plan B por el atajo de teclado del sistema cuando el celular no lo deja. |
 | 💾 **Backup** | Copia automática en `Descargas/GestuBernS`, exportar/importar y respaldo en tu cuenta de Google: sobrevive a un formateo. |
 | 🔄 **Se actualiza sola** | Busca betas nuevas en GitHub y, con root o Shizuku, las instala sin preguntar. |
 | 🛡️ **Se mantiene viva** | Se reactiva sola si HyperOS la mata y al reiniciar el celular. |
