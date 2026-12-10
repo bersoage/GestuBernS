@@ -118,6 +118,17 @@ En **Estado** hay botones directos para cada uno de estos ajustes:
 gradle :app:testReleaseUnitTest :app:assembleRelease
 ```
 
+## 💛 Ayuda a que GestuBernS siga creciendo
+
+GestuBernS es gratuito y libre de publicidad. Tu apoyo nos ayuda a mantener el proyecto, incorporar mejoras y desarrollar nuevas funcionalidades.
+
+<p>
+  <a href="https://paypal.me/bersoage"><img src="docs/apoyo/paypal.svg" height="44" alt="PayPal"></a>&nbsp;
+  <a href="https://cafecito.app/bersoage"><img src="docs/apoyo/cafecito.svg" height="44" alt="Cafecito"></a>
+</p>
+
+**PayPal:** desde cualquier país, con tarjeta o cuenta PayPal · **Cafecito:** desde Argentina, con Mercado Pago
+
 <p align="center">
   <img src="docs/icon.png" width="96" alt="Ícono de GestuBernS"><br>
   <sub>Hecha para no depender más de un fantasma de 2018.</sub>
