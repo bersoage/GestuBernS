@@ -1,147 +1,151 @@
 <p align="center">
-  <img src="docs/banner.png" alt="GestuBernS: gestos multitáctiles para todo el celular" width="100%">
+  <img src="docs/banner.png" alt="GestuBernS: multi-touch gestures for your whole phone" width="100%">
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Última beta" src="https://img.shields.io/github/v/release/bersoage/GestuBernS?label=%C3%BAltima%20beta&color=FFA70A&style=for-the-badge"></a>
-  <a href="../../releases"><img alt="Descargas" src="https://img.shields.io/github/downloads/bersoage/GestuBernS/total?label=descargas&color=FFC107&style=for-the-badge"></a>
-  <a href="../../actions/workflows/build.yml"><img alt="Compilación" src="https://img.shields.io/github/actions/workflow/status/bersoage/GestuBernS/build.yml?branch=main&label=compilaci%C3%B3n&style=for-the-badge"></a>
-  <img alt="Android 10 a 17" src="https://img.shields.io/badge/Android-10%20a%2017-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+  <a href="../../releases/latest"><img alt="Latest beta" src="https://img.shields.io/github/v/release/bersoage/GestuBernS?label=latest%20beta&color=FFA70A&style=for-the-badge"></a>
+  <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/bersoage/GestuBernS/total?label=downloads&color=FFC107&style=for-the-badge"></a>
+  <a href="../../actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/bersoage/GestuBernS/build.yml?branch=main&label=build&style=for-the-badge"></a>
+  <img alt="Android 10 to 17" src="https://img.shields.io/badge/Android-10%20to%2017-3DDC84?style=for-the-badge&logo=android&logoColor=white">
 </p>
 
 <p align="center">
-  <a href="../../releases/latest/download/GestuBernS.apk"><b>⬇️ Descargar GestuBernS.apk</b></a>
+  <a href="../../releases/latest/download/GestuBernS.apk"><b>⬇️ Download GestuBernS.apk</b></a>
 </p>
+
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
 
 ---
 
-**GestuBernS** controla todo el celular con gestos de varios dedos: deslizás con 3 dedos para volver atrás,
-pellizcás con 4 para ir al inicio, hacés un toque con 4 para prender la linterna, o deslizás desde un borde para abrir WhatsApp.
-Funciona **en todas las apps**.
+**GestuBernS** controls your whole phone with multi-finger gestures: swipe with 3 fingers to go back,
+pinch with 4 to go home, tap with 4 to turn on the flashlight, or swipe from an edge to open WhatsApp.
+It works **in every app**.
 
-Nació para reemplazar a **GMD Gesture Control**, que quedó abandonada en 2018 y se rompe un poco más con cada
-Android nuevo (binarios de 32 bits, permisos viejos, `targetSdk 25`). GestuBernS está hecha de cero, con código moderno de
-64 bits, y pensada para **HyperOS** y Android 16/17.
+It was born to replace **GMD Gesture Control**, which was abandoned in 2018 and breaks a little more with every
+new Android (32-bit binaries, old permissions, `targetSdk 25`). GestuBernS is built from scratch, with modern
+64-bit code, and designed for **HyperOS** and Android 16/17.
 
-## 📸 Así se ve
+## 📸 How it looks
 
 <p align="center">
-  <img src="docs/capturas/gestos.png" width="19%" alt="Tus gestos">
-  <img src="docs/capturas/editor.png" width="19%" alt="Editor de gesto">
-  <img src="docs/capturas/launchpad.png" width="19%" alt="Launchpad flotante con la franja de Q'app">
-  <img src="docs/capturas/estado.png" width="19%" alt="Estado">
-  <img src="docs/capturas/ajustes.png" width="19%" alt="Ajustes">
+  <img src="docs/capturas/gestos.png" width="19%" alt="Your gestures">
+  <img src="docs/capturas/editor.png" width="19%" alt="Gesture editor">
+  <img src="docs/capturas/launchpad.png" width="19%" alt="Floating launchpad with the Q'app strip">
+  <img src="docs/capturas/estado.png" width="19%" alt="Status">
+  <img src="docs/capturas/ajustes.png" width="19%" alt="Settings">
 </p>
-<p align="center"><sub>Tus gestos · Editor con vista previa · Launchpad con la franja de Q'app · Estado · Ajustes</sub></p>
+<p align="center"><sub>Your gestures · Editor with live preview · Launchpad with the Q'app strip · Status · Settings</sub></p>
+<p align="center"><sub>The app is in Spanish for now; English and more languages are on the way.</sub></p>
 
-## ✨ Qué hace
+## ✨ What it does
 
 | | |
 |---|---|
-| 🖐️ **Gestos de 1 a 5 dedos** | Deslizar en 8 direcciones, pellizcar, separar, girar, toque, doble y triple toque, y mantener apretado. |
-| 📍 **Áreas y bordes** | Que el gesto cuente solo si empieza en un borde o en una mitad de la pantalla. |
-| ⚡ **Inmediato o al soltar** | Ejecutar apenas se reconoce, sin esperar a levantar los dedos. |
-| 📱 **Acciones por app** | El mismo gesto hace otra cosa (o nada) según la app abierta. |
-| 🏠 **Dónde funciona** | Pantalla de inicio, apps, panel de notificaciones y pantalla bloqueada; con o sin teclado. |
-| 🎯 **33 acciones** | Atrás, inicio, recientes, notificaciones, captura, bloquear, abrir apps, accesos directos, launchpad, app anterior, cerrar la app, multimedia, linterna, WiFi, Bluetooth, datos, rotación, No molestar, páginas web, búsquedas, teclas, comandos de shell y Tasker. |
-| 🚀 **Launchpad flotante** | Ventana con tus apps recientes, carpetas, accesos directos y acciones, con columnas, filas, tamaños, posición y colores a gusto. |
-| 🎨 **Temas** | Vidrio ahumado (el de fábrica), claro, azul noche, gris carbón, negro OLED o según el sistema; 8 colores de resaltado, uno propio o Material You. |
-| 🪟 **Pantalla dividida** | Un gesto para partir la pantalla en dos apps, con plan B por el atajo de teclado del sistema cuando el celular no lo deja. |
-| 💾 **Backup** | Copia automática en `Descargas/GestuBernS`, exportar/importar y respaldo en tu cuenta de Google: sobrevive a un formateo. |
-| 🔄 **Se actualiza sola** | Busca betas nuevas en GitHub y, con root o Shizuku, las instala sin preguntar. |
-| 🛡️ **Se mantiene viva** | Se reactiva sola si HyperOS la mata y al reiniciar el celular. |
+| 🖐️ **1 to 5 finger gestures** | Swipe in 8 directions, pinch, spread, rotate, tap, double and triple tap, and long press. |
+| 📍 **Areas and edges** | Make a gesture count only when it starts at an edge or in one half of the screen. |
+| ⚡ **Instant or on release** | Run the action as soon as the gesture is recognized, without waiting for your fingers to lift. |
+| 📱 **Per-app actions** | The same gesture does something else (or nothing) depending on the open app. |
+| 🏠 **Where it works** | Home screen, apps, notification shade and lock screen; with or without the keyboard. |
+| 🎯 **33 actions** | Back, home, recents, notifications, screenshot, lock, open apps, shortcuts, launchpad, previous app, close app, media, flashlight, Wi-Fi, Bluetooth, mobile data, rotation, Do Not Disturb, web pages, searches, keys, shell commands and Tasker. |
+| 🚀 **Floating launchpad** | A window with your recent apps, folders, shortcuts and actions, with the columns, rows, sizes, position and colors you like. |
+| 🎨 **Themes** | Smoked glass (the default), light, midnight blue, charcoal, OLED black or follow system; 8 accent colors, your own, or Material You. |
+| 🪟 **Split screen** | One gesture splits the screen between two apps, with a fallback through the system keyboard shortcut when the phone won't allow it. |
+| 💾 **Backup** | Automatic copy in `Downloads/GestuBernS`, export/import and backup to your Google account: it survives a factory reset. |
+| 🔄 **Updates itself** | Checks GitHub for new betas and, with root or Shizuku, installs them without asking. |
+| 🛡️ **Stays alive** | Restarts itself if HyperOS kills it, and when the phone reboots. |
 
-## ❄️ Mejor con Q'app
+## ❄️ Better with Q'app
 
-GestuBernS y **[Q'app (QuarentenApp)](https://github.com/bersoage/QarentenApp)** son apps separadas, del mismo autor,
-que juntas cambian cómo usás el celular:
+GestuBernS and **[Q'app (QuarentenApp)](https://github.com/bersoage/QarentenApp)** are separate apps by the same author
+that, together, change how you use your phone:
 
-- **Q'app** congela las apps que casi no usás: no gastan batería ni memoria, no escuchan el micrófono,
-  no leen la pantalla ni te llenan de publicidad, ofertas o mensajitos.
-- **GestuBernS** te las abre en el momento en que las necesitás, con un gesto o desde el **launchpad**,
-  que funciona como un launcher a mano en cualquier pantalla.
+- **Q'app** freezes the apps you barely use: they don't drain battery or memory, don't listen to the microphone,
+  don't read the screen and don't flood you with ads, offers or pings.
+- **GestuBernS** opens them right when you need them, with a gesture or from the **launchpad**,
+  which works like a launcher at hand on any screen.
 
-Cómo trabajan juntas:
+How they work together:
 
-- **Grupos por gesto:** elegí *Acción → Grupo de Q'app* y un gesto te descongela y abre todo un grupo (Bancos, Juegos, Trabajo…).
-- **Franja de Q'app en el launchpad:** abajo de todo, con los íconos de tus grupos (los mismos íconos pastel de Q'app). Un toque y el grupo se abre.
-- **Sincronización:** importá los grupos desde la pestaña Launchpad o desde un backup de Q'app. Con root se actualizan solos cada vez que abrís el launchpad, y siempre quedan en orden alfabético.
+- **Groups by gesture:** choose *Action → Q'app group* and one gesture unfreezes and opens a whole group (Banking, Games, Work…).
+- **Q'app strip in the launchpad:** at the very bottom, with your group icons (the same pastel icons as Q'app). One tap and the group opens.
+- **Sync:** import your groups from the Launchpad tab or from a Q'app backup. With root they update themselves every time you open the launchpad, and they're always in alphabetical order.
 
-Tener 100 apps instaladas, pero ninguna molestando de fondo. Las dos son gratis y sin anuncios.
+Have 100 apps installed, with none of them bothering you in the background. Both are free and ad-free.
 
-<p align="center"><a href="https://github.com/bersoage/QarentenApp/releases/latest"><b>⬇️ Conseguir Q'app</b></a></p>
+<p align="center"><a href="https://github.com/bersoage/QarentenApp/releases/latest"><b>⬇️ Get Q'app</b></a></p>
 
-## 🔐 Root, Shizuku o accesibilidad
+## 🔐 Root, Shizuku or accessibility
 
-GestuBernS lee los toques crudos de la pantalla (`/dev/input`) con el `cat` del propio sistema, sin binarios raros.
-Para eso necesita **root** o **Shizuku**. Elegís cómo corre el servicio en *Ajustes → Motor → Modo del servicio*:
+GestuBernS reads raw screen touches (`/dev/input`) with the system's own `cat`, no weird binaries.
+That needs **root** or **Shizuku**. You choose how the service runs in *Settings → Engine → Service mode*:
 
-| Lo que tenés | Gestos de varios dedos en cualquier lado | Gestos de 1 dedo desde los bordes | Cómo corre |
+| What you have | Multi-finger gestures anywhere | 1-finger gestures from the edges | How it runs |
 |---|:---:|:---:|---|
-| **Root** (Magisk, KernelSU, APatch) | ✅ | ✅ | Sin accesibilidad, como GMD (notificación fija), o con accesibilidad |
-| **Shizuku** | ✅ | ✅ | Igual que con root. Después de cada reinicio hay que volver a iniciar Shizuku |
-| **Solo accesibilidad** | ❌ | ✅ | Tiras invisibles en los bordes |
+| **Root** (Magisk, KernelSU, APatch) | ✅ | ✅ | Without accessibility, like GMD (persistent notification), or with accessibility |
+| **Shizuku** | ✅ | ✅ | Same as root. You have to start Shizuku again after every reboot |
+| **Accessibility only** | ❌ | ✅ | Invisible strips along the edges |
 
-> Sin root ni Shizuku no hay forma de leer gestos de varios dedos en toda la pantalla sin bloquear los toques de las apps.
-> Es un límite de Android, no de la app.
+> Without root or Shizuku there's no way to read multi-finger gestures across the whole screen without blocking touches to apps.
+> That's an Android limit, not the app's.
 
-## 🚀 Instalar
+## 🚀 Install
 
-1. Bajá **[GestuBernS.apk](../../releases/latest/download/GestuBernS.apk)** desde el celular e instalalo.
-2. Abrilo y dale permiso de **root** (o de **Shizuku**) cuando lo pida.
-3. En **Estado**, tocá **Arrancar** (sin accesibilidad) o **Usar accesibilidad**.
-4. En **Gestos**, tocá **NUEVO** y elegí la acción, el movimiento y los dedos.
-5. Probá el gesto y mirá **"Último gesto"** en la pestaña Estado.
+1. Download **[GestuBernS.apk](../../releases/latest/download/GestuBernS.apk)** on your phone and install it.
+2. Open it and grant **root** (or **Shizuku**) when asked.
+3. In **Status**, tap **Start** (without accessibility) or **Use accessibility**.
+4. In **Gestures**, tap **NEW** and choose the action, the movement and the fingers.
+5. Try the gesture and check **"Last gesture"** in the Status tab.
 
-De ahí en más, las actualizaciones llegan solas.
+From then on, updates arrive by themselves.
 
-### 📲 En Xiaomi / HyperOS
+### 📲 On Xiaomi / HyperOS
 
-En **Estado** hay botones directos para cada uno de estos ajustes:
+**Status** has direct buttons for each of these settings:
 
-- **Inicio automático:** prendido.
-- **Batería:** *Sin restricciones*.
-- **Otros permisos:** *Mostrar ventanas emergentes en segundo plano*, para abrir apps con gestos.
-- Si usás **3 dedos ↓**, apagá la captura con 3 dedos en *Ajustes → Ajustes adicionales → Atajos de gestos*.
-- Si Android no te deja prender la accesibilidad: *Info de la app → ⋮ → Permitir ajustes restringidos*.
+- **Autostart:** on.
+- **Battery:** *No restrictions*.
+- **Other permissions:** *Display pop-up windows while running in the background*, to open apps with gestures.
+- If you use **3 fingers ↓**, turn off the 3-finger screenshot in *Settings → Additional settings → Gesture shortcuts*.
+- If Android won't let you turn on accessibility: *App info → ⋮ → Allow restricted settings*.
 
-## 🗺️ Lo que viene
+## 🗺️ Roadmap
 
-- [x] Motor con root/Shizuku, gestos multitáctiles, acciones, backup, actualizador y temas
-- [x] Editor de gestos como GMD: áreas y bordes, acciones por app, inmediato o al soltar
-- [x] Modo sin accesibilidad (como GMD) y tiras de borde sin root
-- [x] **Launchpad** flotante: carpetas, recientes, secciones, accesos directos, tamaños, posiciones, colores y transparencia
-- [x] Íconos dibujados para cada gesto y cada acción, triple toque
-- [ ] App anterior/siguiente con animación
-- [ ] Gestos **dibujados** (letras y formas)
-- [ ] **Transferencia táctil**: que la app de abajo no reciba el gesto (root)
-- [ ] Importar la configuración de GMD
+- [x] Root/Shizuku engine, multi-touch gestures, actions, backup, updater and themes
+- [x] GMD-style gesture editor: areas and edges, per-app actions, instant or on release
+- [x] No-accessibility mode (like GMD) and edge strips without root
+- [x] Floating **launchpad**: folders, recents, sections, shortcuts, sizes, positions, colors and transparency
+- [x] Drawn icons for every gesture and action, triple tap
+- [ ] English and 12 more languages
+- [ ] Animated previous/next app
+- [ ] **Drawn** gestures (letters and shapes)
+- [ ] **Touch passthrough**: the app underneath doesn't receive the gesture (root)
+- [ ] Import GMD settings
 
-## 🛠️ Para desarrolladores
+## 🛠️ For developers
 
 - Kotlin + Jetpack Compose, `minSdk 29`, `targetSdk 35`.
-- `app/src/main/java/app/gestuberns/engine/`: el motor (lectura de `input_event`, protocolo multitáctil A/B y
-  reconocedor de gestos), en Kotlin puro y con tests (`app/src/test`).
-- `service/`: el cerebro común (`Brain`), el servicio en primer plano (`EngineService`) y el de accesibilidad (`GestuService`).
-- Cada push a `main` corre los tests, compila y publica la beta en **Releases** (`.github/workflows/build.yml`).
-  Si algo falla, se publica el registro de errores.
+- `app/src/main/java/app/gestuberns/engine/`: the engine (`input_event` reading, multi-touch protocol A/B and
+  gesture recognizer), in plain Kotlin with tests (`app/src/test`).
+- `service/`: the shared brain (`Brain`), the foreground service (`EngineService`) and the accessibility service (`GestuService`).
+- Every push to `main` runs the tests, builds and publishes the beta in **Releases** (`.github/workflows/build.yml`).
+  If something fails, the error log is published.
 
 ```bash
 gradle :app:testReleaseUnitTest :app:assembleRelease
 ```
 
-## 💛 Ayuda a que GestuBernS siga creciendo
+## 💛 Help GestuBernS keep growing
 
-GestuBernS es gratuito y libre de publicidad. Tu apoyo nos ayuda a mantener el proyecto, incorporar mejoras y desarrollar nuevas funcionalidades.
+GestuBernS is free and ad-free. Your support helps us maintain the project, make improvements and build new features.
 
 <p>
   <a href="https://paypal.me/bersoage"><img src="docs/apoyo/paypal.svg" height="44" alt="PayPal"></a>&nbsp;
   <a href="https://cafecito.app/bersoage"><img src="docs/apoyo/cafecito.svg" height="44" alt="Cafecito"></a>
 </p>
 
-**PayPal:** desde cualquier país, con tarjeta o cuenta PayPal · **Cafecito:** desde Argentina, con Mercado Pago
+**PayPal:** from any country, with a card or PayPal account · **Cafecito:** from Argentina, with Mercado Pago
 
 <p align="center">
-  <img src="docs/icon.png" width="96" alt="Ícono de GestuBernS"><br>
-  <sub>Hecha para no depender más de un fantasma de 2018.</sub>
+  <img src="docs/icon.png" width="96" alt="GestuBernS icon"><br>
+  <sub>Made so we never have to depend on a 2018 ghost again.</sub>
 </p>
